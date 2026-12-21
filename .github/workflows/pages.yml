@@ -1,0 +1,65 @@
+name: M01 verification and Pages
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: m01-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Play dungeon and test touch controls
+        env:
+          BASE: http://127.0.0.1:4173/
+        run: |
+          npx vite preview --host 127.0.0.1 --port 4173 &
+          curl --retry 12 --retry-connrefused -fsS "$BASE" >/dev/null
+          node scripts/play.mjs
+          node scripts/touch.mjs
+          echo "$GITHUB_SHA" > dist/revision.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playthrough
+          path: evidence/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  deploy:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.release.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: release
+      - name: Verify live revision and entry
+        env:
+          SITE: ${{ steps.release.outputs.page_url }}
+        run: |
+          for try in {1..12}; do
+            if [ "$(curl -fsS "${SITE}revision.txt?v=$GITHUB_SHA")" = "$GITHUB_SHA" ] && curl -fsS "$SITE" | grep -q 幽燼誓約; then exit 0; fi
+            sleep 5
+          done
+          exit 1
