@@ -26,3 +26,7 @@ main 程式與 Pages revision.txt 為 c36999edb46adc5a79bf19f08b2b2cfa3d8cf421�
 ### M01.2 正式入口回查
 
 2026-12-22 台灣。程式與 revision.txt 4989fa170a7f7cab730060c155ec673bf3be85ca，[Actions](https://github.com/Lucypigr/Poe-real-6.3/actions/runs/50863368902) verify、deploy 皆成功。最後一次為測試證據及日誌文件提交，不改部署。26/26，六招通關、存檔、重挑、觸控、武器與腳底、GPU 重設及回收皆通過。完整結果與限制見 [QA](docs/m01.2/QA.md)。優先收集同一 iPhone WebGPU 中畫質自適應 20 怪戰鬥報告，核對軟體渲染退步是否波及真機。Notion 尚缺專案頁，日誌增量在 docs/m01.2/NOTION.md，勿改寫其他遊戲或共用技術庫。
+
+### 2026-12-22 台灣 · M01.2 真機回測
+
+M01.2 使用者回傳 iPhone WebGPU 中畫質自適應 20 怪戰鬥，60.02 秒、121 次施放、58.75 FPS、P95 17.0 ms、CPU 4.991 ms。此輪達中畫質 55–60 FPS 目標。高畫質與 10 分鐘持續戰鬥仍待真機回測。詳見 docs/m01.2/QA.md。本次僅補文件，未改動遊戲或重新部署。

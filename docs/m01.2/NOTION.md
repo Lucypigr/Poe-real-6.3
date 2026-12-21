@@ -4,4 +4,4 @@
 - [Lucypigr/Poe-real-6.3 main，4989fa1](https://github.com/Lucypigr/Poe-real-6.3/commit/4989fa170a7f7cab730060c155ec673bf3be85ca) 已部署。還原分支 archive/m01.1 位於 94252d6。Babylon.js 8.56.2，玩法、裝備、存檔 v1 和壓測規則不變。
 - 五種自製外形共用重新定向的 CC0 動作，三種手持武器、冠焰、地城石作、破損石板、六技特效、音效與 HUD。修復 WebGPU 環境貼圖、縮放時機與特效回收。角色與環境尚未達概念圖細節，局部穿插、場景邊界、旋斬亮度仍待調整。
 - [Actions 50863368902](https://github.com/Lucypigr/Poe-real-6.3/actions/runs/50863368902) 成功。26 項測試、建置、Boss 通關、存檔、死亡重挑、多指操作、足底握點及 3 組限時測試通過。已核對 Pages 版本與入口。
-- [畫面、錄影、實測與限制](https://github.com/Lucypigr/Poe-real-6.3/blob/main/docs/m01.2/QA.md)。WebGPU SwiftShader 中畫質自適應 20 怪 60 秒由 3.59 降至 1.73 FPS，P95 420.8 → 914.1 ms，不能等同 iPhone。M01.1 真機基準 58.76 FPS，M01.2 待同機回測、高畫質與 10 分鐘穩定性。下一步先核對真機及透明特效成本。未啟動 M02。
+- [畫面、錄影、實測與限制](https://github.com/Lucypigr/Poe-real-6.3/blob/main/docs/m01.2/QA.md)。WebGPU SwiftShader 中畫質自適應 20 怪 60 秒由 3.59 降至 1.73 FPS，P95 420.8 → 914.1 ms，不能等同 iPhone。M01.1 真機基準 58.76 FPS，M01.2 使用者回傳 iPhone WebGPU 中畫質自適應 20 怪戰鬥，60.02 秒、121 次施放、58.75 FPS、P95 17.0 ms、CPU 4.991 ms。此輪達中畫質 55–60 FPS 目標。高畫質與 10 分鐘持續戰鬥仍待真機回測。未啟動 M02。
