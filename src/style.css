@@ -446,3 +446,135 @@ option {
     display: grid !important;
   }
 }
+
+.lablink,
+.lab a {
+  color: #ffd693;
+  text-decoration: none;
+  border-bottom: 1px solid #997342;
+  padding: 6px;
+}
+.lab #loading {
+  background: radial-gradient(ellipse at 30% 0, #303745, #10151e 66%);
+  overflow: auto;
+  touch-action: pan-y;
+}
+#choose {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 24px;
+  width: min(620px, 86vw);
+  text-align: left;
+  align-self: center;
+}
+#choose h1,
+#choose small,
+#choose footer,
+#choose p {
+  grid-column: 1/-1;
+  margin: 0;
+}
+#choose h1 {
+  font-size: clamp(20px, 5vh, 32px);
+}
+#choose label,
+#choose footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+#choose select {
+  min-width: 55%;
+  padding: 7px 9px;
+  font: 16px system-ui;
+}
+#choose footer {
+  margin-top: 6px;
+}
+#choose p {
+  font: 12px system-ui;
+  color: #c7c1b4;
+}
+.running #actions,
+.running #pad,
+.running #hint,
+.running nav,
+.running #zone {
+  display: none;
+}
+#meter {
+  position: fixed;
+  right: var(--edge);
+  top: max(10px, env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #090e17ed;
+  border: 1px solid #846c48;
+  box-shadow: 0 4px 16px #0006;
+  padding: 6px 10px;
+  font: 13px/1.6 system-ui;
+  font-variant-numeric: tabular-nums;
+  z-index: 3;
+  max-height: 90dvh;
+  max-width: 92vw;
+  flex-wrap: wrap;
+  touch-action: pan-y;
+  overflow: auto;
+}
+#meter output {
+  white-space: pre-line;
+  color: #e6f2e6;
+}
+#meter button {
+  font: 14px system-ui;
+  padding: 8px 10px;
+}
+#meter.finished {
+  width: min(660px, 88vw);
+  right: 50%;
+  transform: translateX(50%);
+  padding: 14px;
+}
+#meter textarea,
+#meter pre {
+  margin: 0;
+  width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+  font: 13px/1.5 system-ui;
+  color: #e5d9bc;
+  background: #111821;
+  touch-action: pan-y;
+}
+#meter textarea {
+  min-height: 120px;
+}
+@media (max-height: 380px) {
+  #choose {
+    gap: 5px 12px;
+  }
+  #choose select {
+    padding: 4px;
+  }
+  #choose small {
+    display: none;
+  }
+}
+@media (max-width: 730px) {
+  #meter {
+    font-size: 11px;
+    gap: 5px;
+    max-width: 70vw;
+  }
+  #meter.finished {
+    max-width: 90vw;
+  }
+  .running #vitals {
+    top: auto;
+    bottom: 16px;
+  }
+}

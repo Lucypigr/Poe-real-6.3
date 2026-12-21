@@ -26,6 +26,9 @@ for n in 'Knight Minion Rogue Mage Warrior'.split():
  b=p.read_bytes()
  length=struct.unpack_from('<I',b,12)[0]
  doc=json.loads(b[20:20+length])
+ if n!="Knight":
+  from skin import batch
+  b=batch(doc,b,28+length)
  clips='Idle Running_A Walking_A 1H_Melee_Attack_Slice_Horizontal Spellcast_Raise Spellcast_Shoot Spellcast_Long 2H_Melee_Attack_Spin Dodge_Forward Hit_A Death_A 1H_Melee_Attack_Chop'.split()
  doc['animations']=[a for a in doc['animations'] if a['name'] in clips]
  acc,views={},{}

@@ -17,3 +17,11 @@ Node 24，先執行 npm ci，再用 npm run dev。npm test 執行 Vitest，npm r
 - node scripts/bench.mjs gl-0-20 gl-0-50 gl-0-100 gpu-0-20 gpu-0-50 gpu-0-100 依次測量固定數量的骨架角色。輸出順序為引擎、角色數、啟動毫秒、JS 堆 MiB、當幀繪製呼叫、FPS、平均幀毫秒。
 - node scripts/frames.mjs 在本機開發伺服器拍攝技能分鏡，使用人工前置狀態。正常玩家路徑在 play.mjs。
 - 工作流程見 .github/workflows/pages.yml。正式版本以 revision.txt 對應 commit。部署狀態查 HANDOFF.md 和 Actions。
+
+## M01.1 · 手機性能入口
+
+[正式遊戲](https://lucypigr.github.io/Poe-real-6.3/) · [效能試煉](https://lucypigr.github.io/Poe-real-6.3/?perf=1) · [量測方法及原版對照](docs/m01.1/PROFILE.md)
+
+橫向開啟效能試煉，預設中畫質、20 隻、60 秒。選擇後端、定點待機或自動戰鬥，按「開始測試」。手機保持前景，結束按「複製報告」。若系統拒絕剪貼簿權限，可長按選取報告。建議一併提供裝置型號、系統、低電量模式及發熱情況。測試不會改動正常遊戲進度。正式遊戲的設定選單也能進入，切頁會結束本輪地城。
+
+開發重現另見 scripts/compare.mjs、scripts/mobile.mjs、scripts/lifecycle.mjs 與 scripts/visual.mjs。M01 舊版 12 幀指令只供相容，M01.1 固定對照的 20 幀樣本和限時實測分開記錄。

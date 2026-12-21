@@ -3,3 +3,4 @@ dist/
 /evidence/
 public/glslang/
 public/twgsl/
+__pycache__/

@@ -10,3 +10,7 @@
 ## 遠端回查
 
 main 程式 cf89115，含工作流程的候選 abfd71e。[驗收及部署](https://github.com/Lucypigr/Poe-real-6.3/actions/runs/50837869668) 的 verify 已成功，deploy 因 Pages 未設定而在建立部署時收到 404。管理者啟用後重跑該次 deploy，revision.txt 應為 abfd71e6bfb0611b1fa218e51687d56a97891504。本次文件回填無遊戲或設定變更。Notion 可直接使用 docs/DEVLOG.md。
+
+## M01.1 / 0.1.1（2026-12-22 台灣）
+
+本節取代以上 M01 發布待辦。基準 da0455f。管理者已設定 Pages，API 確認來源 workflow。入口為 [遊戲](https://lucypigr.github.io/Poe-real-6.3/) 與 [效能試煉](https://lucypigr.github.io/Poe-real-6.3/?perf=1)。依 docs/m01.1/PROFILE.md 重現，原始輸出、流程與限制見 docs/DEVLOG.md。既有 16 項加新 7 項全數通過，未更改正常存檔或打寶規則。不要將定點壓測等同實戰，JS heap 不代表完整 GPU 資源。下一步收集同裝置真機報告、複測短樣本退化、評估模型材質與過度繪製。不更新 Notion、不換引擎、不啟動 M02。

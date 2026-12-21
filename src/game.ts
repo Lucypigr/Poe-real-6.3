@@ -243,12 +243,13 @@ export class Game {
     this.duration = wind + (id === 4 ? 0.36 : 0.21);
     return true;
   }
+  random = Math.random;
   damage(m: Enemy, id: number) {
     const s = this.stats;
     const v = Math.round(
       (skills[id][5] + s[0] + this.data.level * 2) *
         (1 + s[10 + id] / 50) *
-        (Math.random() < 0.06 + s[7] / 100 ? 1.5 + s[8] / 50 : 1) *
+        (this.random() < 0.06 + s[7] / 100 ? 1.5 + s[8] / 50 : 1) *
         (m.hp < types[m.kind][1] * 0.3 ? 1 + s[19] / 50 : 1),
     );
     m.hp -= v;
@@ -259,7 +260,7 @@ export class Game {
     this.mobs.splice(this.mobs.indexOf(m), 1);
     this.loot.push({
       ...point(m.x, m.z),
-      item: roll(Math.random, m.kind === 3),
+      item: roll(this.random, m.kind === 3),
     });
     this.data.xp += Math.round((m.kind === 3 ? 150 : 35) * (1 + s[18] / 100));
     while (this.data.xp >= this.need) {
@@ -323,7 +324,11 @@ export class Game {
       this.emit(5, old, p);
     }
   }
+  // Inject a monotonic clock only during profiling. No engine or DOM dependency.
+  trace?: { now: () => number; combat: number; ai: number; collision: number };
   tick(dt: number, input = PZERO) {
+    const t = this.trace;
+    let stamp = t?.now() ?? 0;
     if (this.hp <= 0) return;
     this.mp = Math.min(this.mana, this.mp + dt * (9 + this.stats[5]));
     this.hp = Math.min(this.max, this.hp + dt * this.stats[6] * 0.25);
@@ -355,6 +360,11 @@ export class Game {
         this.damage(m, 2);
       }
       if (m || s.left <= 0) this.shots.splice(this.shots.indexOf(s), 1);
+    }
+    if (t) {
+      const now = t.now();
+      t.combat += now - stamp;
+      stamp = now;
     }
     const grid = new Map<number, Enemy[]>();
     for (const m of this.mobs) {
@@ -395,13 +405,24 @@ export class Game {
           m.a,
           dt * speed * (rage ? 1.5 : 1) * (m.slow > 0 ? 0.38 : 1),
         );
+      if (t) {
+        const now = t.now();
+        t.ai += now - stamp;
+        stamp = now;
+      }
       const key = Math.floor(m.x) + Math.floor(m.z) * 100;
       for (const offset of [-101, -100, -99, -1, 0, 1, 99, 100, 101])
         for (const n of grid.get(key + offset) ?? [])
           if (dist(n, m) < 0.92) this.move(m, angle(n, m), dt * 1.6);
       if (!grid.has(key)) grid.set(key, []);
       grid.get(key)!.push(m);
+      if (t) {
+        const now = t.now();
+        t.collision += now - stamp;
+        stamp = now;
+      }
     }
+    if (t) t.ai += t.now() - stamp;
   }
 }
 const PZERO = point();

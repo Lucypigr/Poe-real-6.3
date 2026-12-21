@@ -24,3 +24,12 @@ Lucypigr/Poe-real-6.3 main，基準 8b931a4。Babylon.js 8.56.2、TypeScript 5.9
 ## 同日驗收與發布結果
 
 [程式 cf89115](https://github.com/Lucypigr/Poe-real-6.3/commit/cf891150ade8216e5fe1ef2e229f90ea77d75913) 與 [候選 abfd71e](https://github.com/Lucypigr/Poe-real-6.3/commit/abfd71e6bfb0611b1fa218e51687d56a97891504) 已回讀，比對 62 檔 Git tree 一致。[Actions 50837869668](https://github.com/Lucypigr/Poe-real-6.3/actions/runs/50837869668) 的 verify 成功，包含 16/16、建置、六招通關、存檔重載、重挑與觸控。[操作截圖](https://github.com/Lucypigr/Poe-real-6.3/actions/runs/50837869668/artifacts/17453556650) 和 [Pages 產物](https://github.com/Lucypigr/Poe-real-6.3/actions/runs/50837869668/artifacts/17454665223) 已上傳，受保留期限限制。deploy-pages@v4 建立部署回傳 HTTP 404，整體 run 失敗，未上線。需管理者啟用 GitHub Actions 作為 Pages 來源後重跑失敗工作。Notion 尚無唯一識別的專案頁，未寫入。後續日誌提交只更新文件。
+
+# 2026-12-22（台灣）｜M01.1 v0.1.1
+
+main 基準 da0455f，保留 Babylon.js 8.56.2、雙後端、六招、三敵一王、四稀有度、12 基底、20 詞綴、存檔 v1。新增 [效能試煉](https://lucypigr.github.io/Poe-real-6.3/?perf=1)，桌面與手機皆可切換後端、畫質、20／50／100 隻、定點或戰鬥、60 或 600 秒與自適應，測完複製可用計時與負載報告。遊戲設定也能進入。測試模式與正式進度隔離。
+
+- scripts/skin.py 合併同材質與同 LOD 的蒙皮部件；src/world.ts 分區合併靜態物件、凍結矩陣、停止池內動畫、管理陰影與泛光；src/perf.ts 和 src/lab.ts 控制量測、時鐘、報告和受控戰鬥。修正測試影躍離場、限制階毯與底座受光。測試 RNG 僅影響測試 Game。
+- 重新執行原有 16 項加 7 項，共 23 項通過。npm run build 成功，仍有大於 500 kB 的 chunk 警告。DPR 3 模擬、WebGL 2 切 WebGPU、三輪特效回收及銷毀已檢查。
+- [量測報告與限制](m01.1/PROFILE.md)。同主機、同解析度、同數量下百怪 Draw Calls 1212 → 609。WebGL 2 平均幀 791.66 → 587.91 ms，WebGPU 720.23 → 699.21 ms。WebGL 2 的 50 怪、WebGPU 的 20 怪及前庭幀時間上升。短測為最後兩種啞光材質限光前的批次優化結果，無法推論手機表現。
+- 瀏覽器為 Linux Chromium SwiftShader。實體 iPhone、Android、硬體 GPU 與 Q3 未驗收。Notion 按本次指示不寫入，未開 M02。

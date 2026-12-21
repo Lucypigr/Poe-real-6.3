@@ -1,4 +1,4 @@
-name: M01 verification and Pages
+name: M01.1 verification and Pages
 on:
   push:
     branches: [main]
@@ -31,6 +31,8 @@ jobs:
           curl --retry 12 --retry-connrefused -fsS "$BASE" >/dev/null
           node scripts/play.mjs
           node scripts/touch.mjs
+          node scripts/mobile.mjs gl static 60 20 1
+          node scripts/mobile.mjs gl battle 60 20 1
           echo "$GITHUB_SHA" > dist/revision.txt
       - uses: actions/upload-artifact@v4
         if: always()

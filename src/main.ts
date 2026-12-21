@@ -1,4 +1,6 @@
 import "./style.css";
+import { lab, setup } from "./lab";
+import { config, adapt, initialScale } from "./perf";
 import { world } from "./world";
 import {
   Game,
@@ -20,19 +22,28 @@ const canvas = document.querySelector("canvas")!,
   panel = document.querySelector("dialog")!;
 const url = new URL(location.href),
   params = url.searchParams;
-const q = Math.max(
-  0,
-  Math.min(
-    3,
-    Number(
-      params.get("q") ?? (matchMedia("(pointer:coarse)").matches ? 1 : 2),
-    ) | 0,
-  ),
-);
+const test = params.has("perf") ? config(params) : null;
+if (test && params.get("perf") !== "run") {
+  setup(test);
+  await new Promise<void>(() => {});
+}
+const q =
+  test?.q ??
+  Math.max(
+    0,
+    Math.min(
+      3,
+      Number(
+        params.get("q") ?? (matchMedia("(pointer:coarse)").matches ? 1 : 2),
+      ) | 0,
+    ),
+  );
 const count =
-  [20, 50, 100].find((n) => n === Number(params.get("stress"))) ?? 0;
+  test?.count ??
+  [20, 50, 100].find((n) => n === Number(params.get("stress"))) ??
+  0;
 const key = "rift-oath.m01",
-  mode = params.get("api") || "auto";
+  mode = test?.api ?? (params.get("api") || "auto");
 const icons = [
   "M5 28 23 4 29 3 28 9 7 29ZM6 16 17 27M4 24 8 28M23 5 26 8",
   "M16 2C21 13 9 12 11 19Q6 17 8 10C-4 30 26 39 27 18Q27 13 22 8Q23 14 19 15Q22 7 16 2ZM16 17Q13 24 11 24Q17 34 21 24Z",
@@ -69,7 +80,7 @@ function say(s: string) {
 let writable = !count,
   data;
 try {
-  const raw = localStorage.getItem(key);
+  const raw = count ? null : localStorage.getItem(key);
   if (raw && !count) data = restore(raw);
 } catch {
   writable = false;
@@ -286,7 +297,8 @@ function input() {
 function settings() {
   dialog(
     "裂界 · 幽燼誓約",
-    "<p>沿長廊往北，擊敗沉鐘之王。離開後保留等級與裝備，下次從前庭出發。</p><p>WASD 移動，按住左鍵攻擊，B 開背包，E 拾取。點按自動選敵，拖曳技能指定方向。</p>" +
+    '<a class="lablink" href="?perf=1">效能測試　↗</a>' +
+      "<p>沿長廊往北，擊敗沉鐘之王。離開後保留等級與裝備，下次從前庭出發。</p><p>WASD 移動，按住左鍵攻擊，B 開背包，E 拾取。點按自動選敵，拖曳技能指定方向。</p>" +
       skills
         .map(
           ([n, , cost, cd], i) =>
@@ -327,7 +339,25 @@ const w = await world(canvas, mode, q).catch((e) => {
   el("#loading").append(b);
   throw e;
 });
-input();
+const monitor = test ? lab(w, g, test) : null;
+if (!test) input();
+let reduced = false;
+function resize() {
+  const scale = initialScale(q, innerWidth, innerHeight);
+  w.engine.setHardwareScalingLevel(scale);
+  w.engine.resize();
+}
+resize();
+window.onresize = resize;
+if (monitor) document.onvisibilitychange = () => monitor.pause();
+addEventListener("pagehide", (e) => {
+  if (!e.persisted) {
+    monitor?.dispose();
+    w.engine.stopRenderLoop();
+    w.scene.dispose();
+    w.engine.dispose();
+  }
+});
 el("#settings").onclick = settings;
 const labels = new Map<object, HTMLElement>();
 function place(node: HTMLElement, p: typeof g.p, h: number) {
@@ -372,12 +402,9 @@ function ui() {
       (b.lastElementChild!.textContent =
         g.cd[i] > 0.05 ? g.cd[i].toFixed(1) : ""),
   );
+  const objects = new Set<object>([...g.mobs, ...g.loot]);
   for (const [key, node] of labels)
-    if (
-      ![...g.mobs, ...g.loot].includes(
-        key as typeof g.p & (typeof g.mobs)[number],
-      )
-    ) {
+    if (!objects.has(key)) {
       node.remove();
       labels.delete(key);
     }
@@ -416,8 +443,12 @@ w.engine.runRenderLoop(() => {
     panel.open ||
     document.hidden ||
     matchMedia("(orientation:portrait) and (pointer:coarse)").matches
-  )
+  ) {
+    monitor?.pause();
     return;
+  }
+  if (monitor?.meter.done) return;
+  const started = monitor?.start() ?? 0;
   const ms = w.engine.getDeltaTime(),
     dt = Math.min(0.12, ms / 1000);
   moving = point(
@@ -432,9 +463,12 @@ w.engine.runRenderLoop(() => {
   if (frames >= 4 && !count)
     for (let left = dt; left > 0; left -= 1 / 60)
       g.tick(Math.min(left, 1 / 60), moving);
+  if (monitor && frames >= 5)
+    for (let left = dt; left > 0; left -= 1 / 60)
+      monitor.trial.tick(g, Math.min(left, 1 / 60));
   for (const f of g.fx.splice(0)) {
     w.effect(f);
-    play(f.id);
+    if (!test) play(f.id);
     if (f.id === 7) say("誓印提升　Lv. " + g.data.level);
     if (f.value) {
       const n = document.createElement("strong");
@@ -445,7 +479,9 @@ w.engine.runRenderLoop(() => {
       n.onanimationend = () => n.remove();
     }
   }
+  const renderStart = monitor ? performance.now() : 0;
   w.draw(g, dt, dist(moving, point()));
+  const sceneCost = monitor ? performance.now() - renderStart : 0;
   ui();
   if (++frames === 4) {
     loadMs = performance.now();
@@ -458,15 +494,25 @@ w.engine.runRenderLoop(() => {
     sample.push(ms);
     if (sample.length > 1800) sample.shift();
   }
-  if (!count && !params.has("fixed") && (adjust += dt) > 3) {
+  monitor?.end(started, sceneCost, reduced);
+  if (
+    (test ? test.adaptive : !count && !params.has("fixed")) &&
+    (adjust += dt) > 3
+  ) {
     adjust = 0;
-    const current = w.engine.getHardwareScalingLevel(),
-      fps = w.engine.getFps();
-    const next = Math.max(
-      [1.45, 1.18, 1, 0.83][q],
-      Math.min(1.85, current + (fps < 27 ? 0.12 : fps > 56 ? -0.06 : 0)),
+    const current = w.engine.getHardwareScalingLevel();
+    const next = adapt(
+      current,
+      initialScale(q, innerWidth, innerHeight),
+      w.engine.getFps(),
+      reduced,
     );
-    if (Math.abs(current - next) > 0.01) w.engine.setHardwareScalingLevel(next);
+    if (Math.abs(current - next.scale) > 0.01)
+      w.engine.setHardwareScalingLevel(next.scale);
+    if (next.reduced !== reduced) {
+      reduced = next.reduced;
+      w.budget(reduced);
+    }
   }
   if (!g.hp && (dead += dt) > 1.1) {
     dead = 0;

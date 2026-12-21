@@ -42,7 +42,7 @@ export async function world(
   engine.setHardwareScalingLevel([1.45, 1.18, 1, 0.83][q]);
   const scene = new B.Scene(engine),
     camera = new B.FreeCamera("eye", new V(0, 12, -12), scene);
-  new B.SceneInstrumentation(scene);
+  const instrumentation = new B.SceneInstrumentation(scene);
   camera.fov = 0.86;
   camera.minZ = 0.2;
   camera.maxZ = 48;
@@ -68,8 +68,9 @@ export async function world(
     shadows.normalBias = 0.035;
     shadows.setDarkness(0.18);
   }
+  let pipe: B.DefaultRenderingPipeline | undefined;
   if (q >= 2) {
-    const pipe = new B.DefaultRenderingPipeline("light", true, scene, [camera]);
+    pipe = new B.DefaultRenderingPipeline("light", true, scene, [camera]);
     pipe.bloomEnabled = true;
     pipe.bloomThreshold = 0.73;
     pipe.bloomWeight = 0.32;
@@ -91,6 +92,8 @@ export async function world(
     dark = mat("basalt", "#34405a"),
     red = mat("silk", "#6f1823"),
     glow = mat("ember", "#ff802d", 3);
+  // Keep matte silk and stone under sky and moon. Torch intensities target PBR falloff.
+  dark.maxSimultaneousLights = red.maxSimultaneousLights = 2;
   const floor = new B.PBRMaterial("schist", scene);
   floor.albedoTexture = new B.Texture("./ash.webp", scene);
   floor.bumpTexture = new B.Texture("./relief.webp", scene);
@@ -307,7 +310,35 @@ export async function world(
     prop("rubble_large", x, 0, 7, 0.39);
     box(x, 0.28, 7, 2, 0.6, 2, dark);
   }
-  B.Mesh.MergeMeshes(stat, true, true, undefined, false, true);
+  // Batch by material and zone. A multi-material submesh still costs a draw.
+  const groups = new Map<string, B.Mesh[]>();
+  for (const m of [
+    ...stat,
+    ...scene.meshes.filter(
+      (m): m is B.Mesh =>
+        m instanceof B.Mesh && m.material === floor && !stat.includes(m),
+    ),
+  ]) {
+    m.computeWorldMatrix(true);
+    const key =
+      m.material!.uniqueId +
+      ":" +
+      Math.floor(m.getBoundingInfo().boundingBox.centerWorld.z / 8) +
+      ":" +
+      m.receiveShadows;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(m);
+  }
+  for (const group of groups.values()) {
+    const receive = group[0].receiveShadows;
+    const batch = B.Mesh.MergeMeshes(group, true, true);
+    if (batch) batch.receiveShadows = receive;
+  }
+  for (const mesh of scene.meshes) {
+    if (!mesh.skeleton && !mesh.isAnInstance) mesh.freezeWorldMatrix();
+    mesh.isPickable = false;
+  }
+  scene.skipPointerMovePicking = true;
   const lights = [0, 1].map(() => {
     const l = new B.PointLight("fire", V.Zero(), scene);
     l.diffuse = hex("#ff7329");
@@ -420,6 +451,9 @@ export async function world(
     const shadow = disc(scale * 0.83, shade),
       ring = disc(1, warning),
       edge = tube(circle(1, 0), 0.024, warnEdge);
+    const details = root
+      .getChildMeshes()
+      .filter((m) => /Helmet|Cloak|Jaw|Eyes/.test(m.name));
     let anim = "",
       current: B.AnimationGroup | undefined;
     function play(name: string, speed = 1) {
@@ -440,6 +474,11 @@ export async function world(
     return {
       root,
       play,
+      details,
+      stop() {
+        current?.stop();
+        anim = "";
+      },
       pose,
       shadow,
       ring,
@@ -459,7 +498,7 @@ export async function world(
   function retire(n: number, b: ReturnType<typeof actor>) {
     b.root.setEnabled(false);
     b.shadow.setEnabled(false);
-    b.play("Idle");
+    b.stop();
     if (pool[n].length < 5) pool[n].push(b);
     else b.dispose();
   }
@@ -780,8 +819,9 @@ export async function world(
           : peak + ((1 - peak) * (g.elapsed - wind)) / (g.duration - wind),
       );
     }
+    const alive = new Set(g.mobs);
     for (const [m, b] of actors)
-      if (!g.mobs.includes(m)) {
+      if (!alive.has(m)) {
         actors.delete(m);
         b.play("Death_A");
         b.ring.setEnabled(false);
@@ -793,19 +833,22 @@ export async function world(
         );
       }
     for (const m of g.mobs) {
-      if (!actors.has(m)) actors.set(m, pool[m.kind].pop() ?? actor(m.kind));
+      if (!actors.has(m)) {
+        if (dist(m, p) >= 14 && m.wind <= 0) continue;
+        actors.set(m, pool[m.kind].pop() ?? actor(m.kind));
+      }
       const b = actors.get(m)!;
       const distance = dist(m, p),
         visible = distance < 14;
-      if (visible)
-        for (const part of b.root.getChildMeshes())
-          if (/Helmet|Cloak|Jaw|Eyes/.test(part.name))
-            part.setEnabled(distance < 9);
+      if (visible) for (const part of b.details) part.setEnabled(distance < 9);
       b.root.setEnabled(visible);
       b.shadow.setEnabled(visible);
       b.ring.setEnabled(m.wind > 0);
       b.edge.setEnabled(m.wind > 0);
-      if (!visible) continue;
+      if (!visible) {
+        b.stop();
+        continue;
+      }
       b.root.position = pos(m);
       b.shadow.position = pos(m, 0.035);
       b.root.rotationQuaternion = B.Quaternion.RotationYawPitchRoll(
@@ -884,5 +927,19 @@ export async function world(
       scene.getTransformMatrix(),
       camera.viewport.toGlobal(canvas.clientWidth, canvas.clientHeight),
     );
-  return { engine, draw, effect, project, scene };
+  function budget(reduced: boolean) {
+    if (pipe) pipe.bloomEnabled = !reduced;
+    if (shadows) shadows.getShadowMap()!.refreshRate = reduced ? 2 : 1;
+    for (const ps of emitters) ps.emitRate = reduced ? 270 : 440;
+  }
+  return {
+    engine,
+    draw,
+    effect,
+    project,
+    scene,
+    instrumentation,
+    shadows,
+    budget,
+  };
 }

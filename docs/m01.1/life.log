@@ -1,0 +1,5 @@
+BJS - [16:19:33]: Babylon.js v8.56.2 - WebGL2
+DPR [ 3, 844, 390, 715, 330, false ]
+BJS - [16:19:45]: Babylon.js v8.56.2 - WebGPU1 engine
+settled [ [ 319, 34, 7, 30 ], [ 319, 34, 7, 30 ], [ 319, 34, 7, 30 ] ]
+disposed [ true, true, 0, 0 ]

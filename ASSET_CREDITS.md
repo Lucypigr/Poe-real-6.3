@@ -15,3 +15,13 @@
 - 盤點後發現 CC0 已涵蓋骨架、場景與裝備。技能需配合遊戲命中時間，選用自製序列、幾何和合成音。查閱 Notion 的 Shader Web3D、AI Flipbook VFX、AssetFurnace。採用序列圖與即時合成流程，未採用外部影片生成或 AssetFurnace 權重，未確認其商用與硬體條件。
 - 重新匯入時在有 git、Python 3、NumPy、Pillow 的環境執行 python scripts/assets.py。腳本在上層使用 hero、dead、dungeon 三個資料夾，已存在時核對 SHA，不會重置現有 checkout。建置只需提交的成品，不需下載模型。
 - Babylon.js core / loaders 8.56.2 採 Apache-2.0，見 public/BABYLON_LICENSE.md。Vite 設定複製該版引擎套件中 glslang 和 twgsl 的 WebGPU 編譯輔助檔至網站本機路徑。引擎授權與美術授權分開。
+
+## M01.1 · 網格整理與美術檢查
+
+沿用上列 CC0 Skeletons 原始版本。scripts/assets.py 呼叫 scripts/skin.py，將 Minion、Rogue、Mage、Warrior 共用皮膚與材質的身體部位分組，串接索引及屬性。保留獨立眼睛材質、原距離細節、獨立配件節點、骨架與動畫。無新外部模型、服務或費用。
+
+角色與怪物的放大頭部、圓輪廓、純色裝甲使小螢幕容易分辨，但不足以表現寫實殘破與陰暗恐怖。後續素材優先順序如下，未在本次替換。
+
+1. 沉鐘之王需要專屬鐘甲、破損披風、兩階段姿態和更清楚的手臂預警。現用放大 Warrior。
+2. 紅披風守誓者與三種骷髏保留識別色及骨架動作接口，後續替換為風化金屬、粗織布、舊骨與有法線及粗糙度細節的貼圖，保留斜俯視武器輪廓。
+3. 斷首雕像、祭壇和長廊的重複部件需專用殘破雕刻、碎邊、積灰和遠景遮擋資產。先保留 KayKit 的比例與可讀性。這一版僅限制啞光石材及階毯受光，避免 PBR 火把亮度使標準材質泛白。
