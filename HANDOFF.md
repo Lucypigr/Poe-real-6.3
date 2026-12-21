@@ -14,3 +14,7 @@ main 程式 cf89115，含工作流程的候選 abfd71e。[驗收及部署](https
 ## M01.1 / 0.1.1（2026-12-22 台灣）
 
 本節取代以上 M01 發布待辦。基準 da0455f。管理者已設定 Pages，API 確認來源 workflow。入口為 [遊戲](https://lucypigr.github.io/Poe-real-6.3/) 與 [效能試煉](https://lucypigr.github.io/Poe-real-6.3/?perf=1)。依 docs/m01.1/PROFILE.md 重現，原始輸出、流程與限制見 docs/DEVLOG.md。既有 16 項加新 7 項全數通過，未更改正常存檔或打寶規則。不要將定點壓測等同實戰，JS heap 不代表完整 GPU 資源。下一步收集同裝置真機報告、複測短樣本退化、評估模型材質與過度繪製。不更新 Notion、不換引擎、不啟動 M02。
+
+### M01.1 正式站已核對 · 2026-12-22 台灣
+
+main 程式與 Pages revision.txt 為 c36999edb46adc5a79bf19f08b2b2cfa3d8cf421。[Actions 50845711104](https://github.com/Lucypigr/Poe-real-6.3/actions/runs/50845711104) 成功。文件回填不重新部署。已修正相機後製計時。雙後端通關、三輪資源回收、CI 三組 60 秒及公開站操作詳見 [PROFILE](docs/m01.1/PROFILE.md)。10 分鐘為較早中畫質穩定性樣本。留意首次載入曾有單一模組 503，重試已恢復，待評估打包與弱網啟動。優先取得 iPhone、Android 同機對照及高溫長測，檢查透明階段、GL 50 與 GPU 20 退步。不啟動 M02。

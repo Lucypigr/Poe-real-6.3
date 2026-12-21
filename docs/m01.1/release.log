@@ -1,0 +1,16 @@
+BJS - [16:25:44]: Babylon.js v8.56.2 - WebGL2
+gl 20 {"resolution":[662,372],"skeletons":23,"materials":34,"meshes":480,"frames":20,"avg":[228.07,19.36,4.8,162,273,159399],"p95":260.5,"gpuTimer":true}
+BJS - [16:25:59]: Babylon.js v8.56.2 - WebGL2
+gl 50 {"resolution":[662,372],"skeletons":53,"materials":34,"meshes":780,"frames":20,"avg":[400.48,48.59,9.61,342,513,337479],"p95":455.60000000009313,"gpuTimer":true}
+BJS - [16:26:14]: Babylon.js v8.56.2 - WebGL2
+gl 100 {"resolution":[662,372],"skeletons":103,"materials":34,"meshes":1279,"frames":20,"avg":[558.72,79.31,18.23,609,880,628686],"p95":621.3999999999069,"gpuTimer":true}
+BJS - [16:26:37]: Babylon.js v8.56.2 - WebGL2
+gl 0 {"resolution":[960,540],"skeletons":7,"materials":34,"meshes":320,"frames":20,"avg":[327.01,44.51,1.96,90.05,139.95,98100.3],"p95":462.20000000018626,"gpuTimer":true}
+BJS - [16:26:53]: Babylon.js v8.56.2 - WebGPU1 engine
+gpu 20 {"resolution":[662,372],"skeletons":23,"materials":34,"meshes":480,"frames":20,"avg":[285.66,28.38,5.38,162,273,159399],"p95":319.70000000018626,"gpuTimer":false}
+BJS - [16:27:03]: Babylon.js v8.56.2 - WebGPU1 engine
+gpu 50 {"resolution":[662,372],"skeletons":53,"materials":34,"meshes":780,"frames":20,"avg":[424.94,62.45,13.64,342,513,337479],"p95":466.20000000018626,"gpuTimer":false}
+BJS - [16:27:19]: Babylon.js v8.56.2 - WebGPU1 engine
+gpu 100 {"resolution":[662,372],"skeletons":103,"materials":34,"meshes":1279,"frames":20,"avg":[610.54,83.96,26.25,609,880,628686],"p95":669.3999999999069,"gpuTimer":false}
+BJS - [16:27:39]: Babylon.js v8.56.2 - WebGPU1 engine
+gpu 0 {"resolution":[960,540],"skeletons":7,"materials":34,"meshes":319,"frames":20,"avg":[360.02,11.96,2.11,85.5,137.5,97584],"p95":417,"gpuTimer":false}

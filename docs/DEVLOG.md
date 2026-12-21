@@ -34,3 +34,7 @@ main 基準 da0455f，保留 Babylon.js 8.56.2、雙後端、六招、三敵一�
 - [量測報告與限制](m01.1/PROFILE.md)。同主機、同解析度、同數量下百怪 Draw Calls 1212 → 609。WebGL 2 平均幀 791.66 → 587.91 ms，WebGPU 720.23 → 699.21 ms。WebGL 2 的 50 怪、WebGPU 的 20 怪及前庭幀時間上升。短測為最後兩種啞光材質限光前的批次優化結果，無法推論手機表現。
 - 瀏覽器為 Linux Chromium SwiftShader。實體 iPhone、Android、硬體 GPU 與 Q3 未驗收。Notion 按本次指示不寫入，未開 M02。
 - 後製計時回歸。5cdcf63 讀不到相機泛光，修正後 WebGPU 高畫質 60 秒每幀 5 道，另加入 CI WebGL 2 高畫質斷言。23 項測試及建置再次通過。10 分鐘穩定性結果與版本範圍見量測報告。
+
+### 2026-12-22 台灣 · M01.1 部署核對
+
+程式 [c36999e](https://github.com/Lucypigr/Poe-real-6.3/commit/c36999edb46adc5a79bf19f08b2b2cfa3d8cf421) 取代 5cdcf63。[Actions](https://github.com/Lucypigr/Poe-real-6.3/actions/runs/50845711104) verify、deploy 成功。23/23、建置、通關、觸控、中畫質定點與戰鬥及高畫質戰鬥各 60 秒通過。最終版同主機百怪 WebGL 2 平均 558.72 ms、WebGPU 610.54 ms，均為 609 次繪製。GL 50 與 GPU 20 仍慢於 M01。詳見[最終版數據與畫面](m01.1/PROFILE.md)。Pages 首次單檔 503，重試成功並確認 revision、測試、返回與背包。本次回填只更新文件及證據。Notion 依指示不處理。

@@ -1,0 +1,20 @@
+BJS - [16:28:12]: Babylon.js v8.56.2 - WebGPU1 engine
+ready [
+  'WebGPU',
+  3313.8000000002794,
+  [ [ 0.5647198557853699, 0.7371842265129089, -2.877415180206299 ] ],
+  [ 'Idle', 'Running_A', 'Running_A', 'Idle', 'Idle' ]
+]
+mobs 9 z -3 hp 140 level 1
+mobs 7 z -2.399999999999999 hp 140 level 1
+mobs 6 z 2.5166666666666684 hp 199 level 2
+mobs 5 z 2.5166666666666684 hp 199 level 2
+mobs 4 z 7.692266666666673 hp 199 level 2
+mobs 3 z 10.166799999999988 hp 219 level 3
+mobs 2 z 18.020066666666605 hp 219 level 3
+mobs 1 z 18.020066666666605 hp 219 level 3
+mobs 0 z 23.19566666666658 hp 239 level 4
+skills [ 3, 5, 1, 2, 4, 0 ] won true
+BJS - [16:28:46]: Babylon.js v8.56.2 - WebGPU1 engine
+reload ok
+retry ok
