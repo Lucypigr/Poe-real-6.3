@@ -6,3 +6,7 @@
 - npm test 16/16，npm run build 成功。Chromium 156 軟體渲染完成一輪遊玩、重載與重挑。詳見 docs/DEVLOG.md 以及 docs/evidence。移動裝置只做橫向觸控模擬。
 - Pages 原本未啟用，設定 API 回傳 403 Resource not accessible by integration。需要 repository 管理者在 Settings → Pages 選 GitHub Actions。啟用後查詢最新 commit 的 workflow，成功後核對 revision.txt、首頁、資產及實際遊玩。Notion 未找到同名專案頁，勿將日誌寫入其他遊戲或共用技術庫。
 - 僅維持 M01。待實機、長時間渲染、畫質分級驗收。Q3/Q5 尚未認定。優先看百怪繪製呼叫、角色網格合併、亮處過曝、遠景空隙、斜坡落腳和武器可讀性。保留六招、舊檔鍵名、已入手物品及雙後端。
+
+## 遠端回查
+
+main 程式 cf89115，含工作流程的候選 abfd71e。[驗收及部署](https://github.com/Lucypigr/Poe-real-6.3/actions/runs/50837869668) 的 verify 已成功，deploy 因 Pages 未設定而在建立部署時收到 404。管理者啟用後重跑該次 deploy，revision.txt 應為 abfd71e6bfb0611b1fa218e51687d56a97891504。本次文件回填無遊戲或設定變更。Notion 可直接使用 docs/DEVLOG.md。
