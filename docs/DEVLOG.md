@@ -38,3 +38,7 @@ main 基準 da0455f，保留 Babylon.js 8.56.2、雙後端、六招、三敵一�
 ### 2026-12-22 台灣 · M01.1 部署核對
 
 程式 [c36999e](https://github.com/Lucypigr/Poe-real-6.3/commit/c36999edb46adc5a79bf19f08b2b2cfa3d8cf421) 取代 5cdcf63。[Actions](https://github.com/Lucypigr/Poe-real-6.3/actions/runs/50845711104) verify、deploy 成功。23/23、建置、通關、觸控、中畫質定點與戰鬥及高畫質戰鬥各 60 秒通過。最終版同主機百怪 WebGL 2 平均 558.72 ms、WebGPU 610.54 ms，均為 609 次繪製。GL 50 與 GPU 20 仍慢於 M01。詳見[最終版數據與畫面](m01.1/PROFILE.md)。Pages 首次單檔 503，重試成功並確認 revision、測試、返回與背包。本次回填只更新文件及證據。Notion 依指示不處理。
+
+## M01.2 / 0.1.2 · 2026-12-22 台灣
+
+從 94252d6 建立 archive/m01.1 還原點。自製守誓者、三敵和鐘王多部件模型，骨架重定向與腳底貼合、三個裝備武器、半血冠焰，Blender 分級地城與石板 PBR，重製六招、聲音和 HUD。修復 WebGPU 環境貼圖、切換縮放與煙霧釋放。遊戲資料和進度格式不變。Vitest 26/26 及 build 成功，瀏覽器已跑通關、讀檔與觸控，鞋底校正後補入 CI。見 [驗收記錄](m01.2/QA.md)。

@@ -578,3 +578,228 @@ option {
     bottom: 16px;
   }
 }
+
+/* The Reliquary: chased metal rim, lacquer centre and raised cut edges. */
+#vitals .crest,
+nav button,
+.skill,
+#boss {
+  --rim: conic-gradient(
+    from 45deg,
+    #644123,
+    #edce8d 14%,
+    #513223 26%,
+    #ffdfa0 51%,
+    #795733 67%,
+    #382317 79%,
+    #eac78b 93%,
+    #644123
+  );
+  border: 2px solid transparent;
+  background:
+    radial-gradient(
+        ellipse at 47% 76%,
+        color-mix(in srgb, var(--c, #98744e) 32%, #07070d),
+        #090c13 65%,
+        #251a16 70%,
+        #0e0a09
+      )
+      padding-box,
+    var(--rim) border-box;
+}
+#vitals .crest:after,
+.skill:after,
+nav button:after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px solid #cc98587a;
+  border-radius: inherit;
+  pointer-events: none;
+}
+#vitals .crest:before {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border: 1px solid #9e743e;
+  background: linear-gradient(
+    135deg,
+    #ffdf94 4%,
+    transparent 4% 96%,
+    #ffdf94 96%
+  );
+}
+.rows {
+  border-top: 2px solid #a58959;
+  border-bottom: 2px solid #765330;
+  background: linear-gradient(#392e27, #09090f 33% 70%, #322820);
+  padding: 4px 7px 4px 0;
+}
+.bar {
+  box-shadow:
+    inset 0 1px #ffcc8d55,
+    inset 0 -3px 6px #080607b5;
+  text-shadow:
+    0 1px 2px #000,
+    0 -1px 2px #000;
+}
+.hp {
+  --a: #50030e;
+  --b: #d63927;
+}
+.mp {
+  --a: #082d54;
+  --b: #2594bc;
+}
+#zone {
+  background: linear-gradient(#050408ee, #05040875 42%, transparent);
+  padding-top: 9px;
+}
+#area {
+  font-size: 17px;
+  color: #fff3d9;
+}
+#zone small {
+  letter-spacing: 0.29em;
+}
+#zone:has(#boss:not([hidden])) #area,
+#zone:has(#boss:not([hidden])) small {
+  display: none;
+}
+#zone #boss {
+  position: relative;
+  min-width: 215px;
+  border: 1px solid #cda061;
+  background:
+    linear-gradient(#ffd87a3b, transparent 50%, #0008),
+    linear-gradient(90deg, #961526, #b62e25 var(--p), #151218 var(--p));
+  box-shadow:
+    0 0 0 3px #141018,
+    0 0 0 4px #805431,
+    0 4px 12px #000b;
+  color: #fff4cb;
+  font-weight: bold;
+  text-shadow:
+    0 1px 2px black,
+    0 -1px 3px black;
+}
+#boss:before,
+#boss:after {
+  content: "";
+  width: 15px;
+  height: 15px;
+  position: absolute;
+  left: -9px;
+  top: 3px;
+  background: #46110b;
+  transform: rotate(45deg);
+  border: 2px ridge #c09853;
+  box-shadow: inset 0 0 0 3px #14100e;
+}
+#boss:after {
+  left: auto;
+  right: -9px;
+}
+.skill svg {
+  filter: drop-shadow(0 1px 1px black) drop-shadow(0 0 4px currentColor);
+}
+.skill {
+  padding: 7px;
+}
+.skill b:not(:empty) {
+  font: bold 20px Georgia;
+  color: #fff8ea;
+  background: #040207c7;
+  text-shadow: 0 2px 3px black;
+}
+.skill b:empty {
+  pointer-events: none;
+}
+.skill span {
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px #000;
+}
+#labels em {
+  padding: 2px 8px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #06080cef 12% 88%,
+    transparent
+  );
+  font:
+    13px Georgia,
+    serif;
+  border-bottom: 1px solid;
+}
+#take {
+  box-shadow:
+    0 0 0 3px #130e0a,
+    0 0 0 4px #a27d4b,
+    0 6px 14px black;
+}
+#panel {
+  background: radial-gradient(ellipse at top, #2b2523, #101116 55%, #09080c);
+  border: 2px ridge #b48a5a;
+}
+#panel h2 {
+  color: #efce94;
+  padding-bottom: 9px;
+  border-bottom: 1px solid #90664188;
+}
+.relic {
+  display: inline-grid;
+  vertical-align: middle;
+  place-items: center;
+  width: 35px;
+  height: 35px;
+  padding: 4px;
+  margin: 0 9px 0 2px;
+  border: 1px solid;
+  box-shadow: inset 0 0 8px #000b;
+  background: radial-gradient(
+    color-mix(in srgb, currentColor 26%, #090913),
+    #070708
+  );
+  border-radius: 3px;
+}
+#panel .item {
+  padding: 6px 10px;
+  border-bottom: 1px solid #b38a4836;
+}
+.item span:not(:empty) {
+  margin-left: 46px;
+}
+@media (pointer: coarse), (max-height: 520px) {
+  #zone {
+    font-size: 13px;
+    padding: 6px 12px 12px;
+  }
+  #zone small {
+    display: none;
+  }
+  #area {
+    font-size: 15px;
+  }
+  #vitals {
+    top: 16px;
+  }
+  #zone:has(#boss:not([hidden])) {
+    padding-top: 14px;
+  }
+  #pad {
+    box-shadow:
+      inset 0 0 0 5px #06090d44,
+      inset 0 0 0 6px #be985c5e,
+      0 6px 14px #0003;
+  }
+  #pad div {
+    outline: 1px solid #edcf95;
+    outline-offset: -5px;
+  }
+}
+@media (max-width: 700px) and (orientation: landscape) {
+  #zone:has(#boss:not([hidden])) {
+    top: 53px;
+  }
+}

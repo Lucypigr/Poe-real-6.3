@@ -88,18 +88,33 @@ export async function world(
     m.backFaceCulling = false;
     return m;
   };
-  const gold = mat("brass", "#c49047", 0.38),
+  const gold = mat("brass", "#987042", 0.046),
     dark = mat("basalt", "#34405a"),
     red = mat("silk", "#6f1823"),
     glow = mat("ember", "#ff802d", 3);
   // Keep matte silk and stone under sky and moon. Torch intensities target PBR falloff.
-  dark.maxSimultaneousLights = red.maxSimultaneousLights = 2;
+  gold.maxSimultaneousLights =
+    dark.maxSimultaneousLights =
+    red.maxSimultaneousLights =
+      2;
   const floor = new B.PBRMaterial("schist", scene);
-  floor.albedoTexture = new B.Texture("./ash.webp", scene);
-  floor.bumpTexture = new B.Texture("./relief.webp", scene);
-  floor.metallic = 0.18;
-  floor.roughness = 0.66;
-  floor.albedoColor = hex("#747f93");
+  scene.environmentTexture = B.CubeTexture.CreateFromImages(
+    Array.from({ length: 6 }, (_, i) => "./nave" + i + ".png"),
+    scene,
+  );
+  scene.environmentIntensity = 0.57;
+  floor.albedoTexture = new B.Texture("./shale.webp", scene);
+  floor.bumpTexture = new B.Texture("./fracture.webp", scene);
+  floor.metallicTexture = new B.Texture("./cavity.webp", scene);
+  floor.useMetallnessFromMetallicTextureBlue = true;
+  floor.useRoughnessFromMetallicTextureAlpha = false;
+  floor.useRoughnessFromMetallicTextureGreen = true;
+  floor.useAmbientOcclusionFromMetallicTextureRed = true;
+  floor.metallic = 1;
+  floor.roughness = 1;
+  floor.albedoColor = hex("#afaeb1");
+  const masonry = floor.clone("Carved limestone");
+  masonry.albedoColor = hex("#fff0d6");
   function box(
     x: number,
     y: number,
@@ -192,36 +207,73 @@ export async function world(
   }
   for (let z = 10; z < 19; z += 0.5) {
     const y = map.height(z);
+    if (z % 2 === 0)
+      for (const sign of [-1, 1])
+        stat.push(
+          tube(
+            [
+              new V(0, y + 0.068, z - 0.185),
+              new V(0.36 * sign, y + 0.077, z),
+              new V(0, y + 0.072, z + 0.21),
+            ],
+            0.016,
+            gold,
+          ),
+        );
     stat.push(box(0, y + 0.006, z, 2.35, 0.022, 0.505, red));
     for (const x of [-1.11, 1.11])
       stat.push(box(x, y + 0.022, z, 0.033, 0.021, 0.49, gold));
   }
+  for (const z of [0, 27]) {
+    const r = z ? 5 : 3.55;
+    for (let j = 0; j < 48; j++) {
+      const a = (j * tau) / 48;
+      stat.push(
+        tube(
+          [
+            pos(step(point(0, z), a, r * 0.83), 0.024),
+            pos(step(point(0, z), a, r * (j % 3 ? 0.881 : 0.938)), 0.024),
+          ],
+          0.018,
+          gold,
+        ),
+      );
+    }
+  }
   const assets = new Map<string, B.AssetContainer>();
   const names = [
-    "Knight",
-    "Minion",
-    "Mage",
-    "Rogue",
-    "Warrior",
-    "Skeleton_Axe",
-    "Skeleton_Blade",
-    "Skeleton_Staff",
-    "pillar_decorated",
-    "wall_archedwindow_gated",
-    "wall_broken",
-    "rubble_large",
+    "Votary",
+    "Husk",
+    "Shade",
+    "Cantor",
+    "Vesper",
+    "Cluster",
+    "Lancet",
+    "Scree",
     "torch_lit",
     "banner_patternA_red",
     "candle_triple",
-    "table_medium_tablecloth_decorated_B",
+    "Reliquary",
   ];
+  const finish = new B.Texture("./patina.webp", scene);
   for (let i = 0; i < names.length; i += 5)
     await Promise.all(
       names.slice(i, i + 5).map(async (n) => {
         const c = await B.LoadAssetContainerAsync(
-          "./" + n + (n.startsWith("Skeleton_") ? ".gltf" : ".glb"),
+          "./" +
+            n +
+            (q < 2 && ["Cluster", "Lancet", "Reliquary"].includes(n)
+              ? "Lite"
+              : "") +
+            ".glb",
           scene,
         );
+        if (["Cluster", "Lancet", "Scree", "Reliquary"].includes(n))
+          for (const mesh of c.meshes)
+            if (mesh.getTotalVertices()) mesh.material = masonry;
+        if (["Votary", "Vesper", "Shade", "Husk", "Cantor"].includes(n))
+          for (const m of c.materials)
+            if (m instanceof B.PBRMaterial) m.albedoTexture = finish;
         assets.set(n, c);
       }),
     );
@@ -237,7 +289,7 @@ export async function world(
       if (m instanceof B.InstancedMesh) m.sourceMesh.receiveShadows = true;
       else m.receiveShadows = true;
       m.setEnabled(true);
-      if (q > 1 && n.includes("pillar")) shadows?.addShadowCaster(m);
+      if (q > 1 && n === "Cluster") shadows?.addShadowCaster(m);
     });
     return root;
   }
@@ -247,20 +299,16 @@ export async function world(
     for (let i = -2; i < 10; i++) {
       const z = i * 4,
         w = map.width(z) + 1;
-      prop(
-        i % 3 ? "wall_archedwindow_gated" : "wall_broken",
-        sign * w,
-        map.height(z),
-        z,
-        1.09,
-        (sign * Math.PI) / 2,
-      );
-      prop("rubble_large", sign * (w - 0.15), map.height(z), z + 1, 0.32, i);
+      prop("Lancet", sign * w, map.height(z), z, 1.01, (-sign * Math.PI) / 2);
+      prop("Scree", sign * (w - 0.74), map.height(z), z + 1, 1, i);
     }
+    // Cloister returns seal the exposed edges where the nave narrows.
+    for (const z of [8.92, 17.3])
+      prop("Lancet", sign * 6.54, map.height(z), z, 1.01, z < 10 ? 0 : Math.PI);
     for (const z of [-5, 3, 9, 17, 24, 32]) {
       const x = sign * (map.width(z) + 0.49),
         y = map.height(z);
-      prop("pillar_decorated", x, y, z, 1.18);
+      prop("Cluster", x, y, z, 1.0);
       prop(
         "banner_patternA_red",
         x - sign * 0.7,
@@ -291,24 +339,35 @@ export async function world(
   }
   for (let i = 0; i < 10; i++)
     box(0, i * 0.12 - 0.05, 12.2 + i * 0.4, 7.4, 0.25, 0.41, floor);
-  for (let i = -2; i <= 2; i++)
-    prop("wall_archedwindow_gated", i * 4, 1.2, 36, 2);
-  prop("table_medium_tablecloth_decorated_B", 0, 1.2, 33, 1.6);
+  for (let i = -2; i <= 2; i++) prop("Lancet", i * 4, 1.2, 36, 1);
+  prop("Reliquary", 0, 1.2, 33, 1.32);
   for (const x of [-2, 2]) prop("candle_triple", x, 1.2, 32, 2);
-  // Headless effigies with chipped plinths
+  // Unarmed effigies with chipped plinths
   for (const x of [-5, 5]) {
     const k = assets
-      .get("Knight")!
+      .get("Votary")!
       .instantiateModelsToScene(undefined, true, { doNotInstantiate: true });
     const root = k.rootNodes[0] as B.TransformNode;
     root.position.set(x, 0.7, 7);
-    root.scaling.scaleInPlace(1.65);
+    root.scaling.scaleInPlace(1.59);
+    root.rotate(B.Axis.Y, x < 0 ? -0.56 : 0.56);
+    const idle = k.animationGroups.find((g) => g.name.endsWith("Idle"))!;
+    idle.start(true);
+    idle.pause();
+    idle.goToFrame(idle.from);
     root.getChildMeshes().forEach((m) => {
-      if (/Head|Helmet|Shield|Sword|ArmLeft/.test(m.name)) m.setEnabled(false);
-      else m.material = dark;
+      if (/Oath|Gavel|Reaper/.test(m.name)) m.setEnabled(false);
+      else {
+        m.useVertexColors = false;
+        m.material = dark;
+      }
     });
-    prop("rubble_large", x, 0, 7, 0.39);
-    box(x, 0.28, 7, 2, 0.6, 2, dark);
+    for (const side of [-1, 1]) {
+      prop("candle_triple", x + 0.73 * side, 0.61, 6.31, 0.56);
+      prop("Scree", x + 0.54 * side, 0, 5.92, 0.84, side * 0.74);
+    }
+    prop("Scree", x, 0, 7, 0.39);
+    box(x, 0.28, 7, 2, 0.6, 2, floor);
   }
   // Batch by material and zone. A multi-material submesh still costs a draw.
   const groups = new Map<string, B.Mesh[]>();
@@ -376,10 +435,10 @@ export async function world(
   const warnEdge = mat("edge", "#ff521c", 3);
   function actor(n: number) {
     const k = assets
-      .get(["Minion", "Rogue", "Mage", "Warrior", "Knight"][n])!
+      .get(["Husk", "Shade", "Cantor", "Vesper", "Votary"][n])!
       .instantiateModelsToScene((x) => x);
     const root = k.rootNodes[0] as B.TransformNode,
-      scale = [1, 1, 1.14, 1.95, 1.15][n];
+      scale = [0.99, 0.92, 1.07, 1.81, 1.09][n];
     root.scaling.scaleInPlace(scale);
     for (const m of root.getChildMeshes()) {
       if (/Shield|Sword/.test(m.name)) {
@@ -389,71 +448,28 @@ export async function world(
       shadows?.addShadowCaster(m);
       m.receiveShadows = true;
     }
-    if (n === 4) {
-      const hand = root
-        .getChildTransformNodes()
-        .find((m) => m.name === "handslot.r");
-      if (hand) {
-        // Crossguard and gilded central ridge of the oath blade
-        const sword = new B.TransformNode("Oath", scene);
-        sword.parent = hand;
-        sword.rotation.x = 1.15;
-        for (const side of [-1, 1]) {
-          const edge = tube(
-            [
-              new V(side * 0.08, 0.15, 0),
-              new V(side * 0.06, 1.1, 0),
-              new V(0, 1.42, 0),
-            ],
-            0.03,
-            gold,
-          );
-          edge.parent = sword;
-        }
-        const ridge = B.MeshBuilder.CreateCylinder(
-          "steel",
-          {
-            height: 1.48,
-            diameterBottom: 0.205,
-            diameterTop: 0,
-            tessellation: 4,
-          },
-          scene,
-        );
-        ridge.parent = sword;
-        ridge.position.y = 0.79;
-        ridge.material = mat("steel", "#bceaff", 0.7);
-        const guard = tube(
-          [new V(-0.31, 0.2, 0), new V(0, 0.11, 0), new V(0.31, 0.2, 0)],
-          0.05,
-          gold,
-        );
-        guard.parent = sword;
-      }
+    const parts = root.getChildMeshes();
+    const weapons = parts.filter((m) => /^(Oath|Gavel|Reaper)$/.test(m.name));
+    const flare = parts.find((m) => m.name === "Inferno");
+    if (flare) {
+      flare.material = glow;
+      flare.setEnabled(false);
     }
-    if (n < 4) {
-      const hand = root
-        .getChildTransformNodes()
-        .find((m) => m.name === "handslot.r");
-      if (hand) {
-        const w = prop(
-          ["Skeleton_Axe", "Skeleton_Blade", "Skeleton_Staff", "Skeleton_Axe"][
-            n
-          ],
-          0,
-          0,
-          0,
-          n === 3 ? 1.45 : 1,
-        );
-        w.parent = hand;
-      }
-    }
+    let worn = -1;
+    const equip = (base: number) => {
+      if (worn === base) return;
+      worn = base;
+      weapons.forEach((m) =>
+        m.setEnabled(m.name === ["Oath", "Gavel", "Reaper"][base]),
+      );
+    };
+    equip(0);
     const shadow = disc(scale * 0.83, shade),
       ring = disc(1, warning),
       edge = tube(circle(1, 0), 0.024, warnEdge);
     const details = root
       .getChildMeshes()
-      .filter((m) => /Helmet|Cloak|Jaw|Eyes/.test(m.name));
+      .filter((m) => /Reliquary/.test(m.name));
     let anim = "",
       current: B.AnimationGroup | undefined;
     function play(name: string, speed = 1) {
@@ -461,6 +477,10 @@ export async function world(
       anim = name;
       current?.stop();
       current = k.animationGroups.find((g) => g.name.endsWith(name));
+      if (current) {
+        current.enableBlending = /Idle|Running|Walking/.test(name);
+        current.blendingSpeed = 0.59;
+      }
       current?.start(!/Death|Hit|Attack|Spell|Dodge/.test(name), speed);
     }
     function pose(progress: number) {
@@ -475,6 +495,8 @@ export async function world(
       root,
       play,
       details,
+      equip,
+      flare,
       stop() {
         current?.stop();
         anim = "";
@@ -504,6 +526,39 @@ export async function world(
   }
   const hero = actor(4),
     actors = new Map<Enemy, ReturnType<typeof actor>>();
+  // Project the actual weighted sole vertices, including during clip blending.
+  // Only the rendered root moves. The physics position and dash arc stay intact.
+  const body = hero.root.getChildMeshes().find((m) => m.name === "Harness")!;
+  const vertices = body.getVerticesData(B.VertexBuffer.PositionKind)!;
+  const links = body.getVerticesData(B.VertexBuffer.MatricesIndicesKind)!;
+  const soles = body
+    .skeleton!.bones.filter((b) => /^foot\./.test(b.name))
+    .map((b) => {
+      const offsets: B.Vector3[] = [];
+      for (let i = 0; i < vertices.length / 3; i++)
+        if (links[4 * i] === b.getIndex())
+          offsets.push(
+            V.TransformCoordinates(
+              V.FromArray(vertices, i * 3),
+              b.getAbsoluteInverseBindMatrix(),
+            ),
+          );
+      return { joint: b.getTransformNode()!, offsets };
+    });
+  const solePoint = V.Zero();
+  let planted = false;
+  scene.onAfterAnimationsObservable.add(() => {
+    if (!planted) return;
+    let floor = Infinity;
+    for (const { joint, offsets } of soles) {
+      const pose = joint.computeWorldMatrix(true);
+      for (const off of offsets) {
+        V.TransformCoordinatesToRef(off, pose, solePoint);
+        floor = Math.min(floor, solePoint.y - map.height(solePoint.z));
+      }
+    }
+    if (Math.abs(floor) < 0.24) hero.root.position.y -= floor;
+  });
   const timers = new Set<(dt: number) => void>();
   function life(len: number, fn: (t: number) => void, end: () => void) {
     let time = 0;
@@ -518,11 +573,12 @@ export async function world(
     timers.add(update);
     update(0);
   }
-  const ice = mat("frost", "#64daff", 2),
+  const ice = mat("frost", "#238fea", 1.37),
     blade = mat("blade", "#ffe7a4", 2);
-  const atlas = new B.Texture("./pyre.webp", scene, true, false);
+  ice.disableLighting = true;
+  const atlas = new B.Texture("./inferno.webp", scene, true, false);
   atlas.wrapU = atlas.wrapV = B.Texture.CLAMP_ADDRESSMODE;
-  const flames = new B.SpriteManager("fire", "./pyre.webp", 32, 256, scene);
+  const flames = new B.SpriteManager("fire", "./inferno.webp", 32, 256, scene);
   fires.map((p) => {
     const f = new B.Sprite("torch", flames);
     f.position = pos(p, 1.87);
@@ -547,6 +603,67 @@ export async function world(
   ctx.fillStyle = halo;
   ctx.fillRect(0, 0, 64, 64);
   spark.update();
+  // Wind-sheared smoke and cold vapor share the same soft alpha mask.
+  const cloud = mat("smoke", "#ffffff");
+  cloud.opacityTexture = new B.Texture("./mist.webp", scene);
+  cloud.disableLighting = true;
+  function vapor(p: P, c: string, r: number, h: number, span: number) {
+    const m = mat("veil", "#fffefe");
+    m.opacityTexture = cloud.opacityTexture;
+    m.disableLighting = true;
+    m.emissiveColor = hex(c);
+    const b = B.MeshBuilder.CreatePlane("vapor", { size: r }, scene);
+    b.material = m;
+    b.position = pos(p, h);
+    b.billboardMode = 7;
+    life(
+      span,
+      (t) => {
+        b.scaling.setAll(0.56 + 0.73 * t);
+        m.alpha = 0.56 * Math.sin(Math.PI * t);
+        b.position.y = map.height(p.z) + h + t * 0.86;
+        b.position.x = p.x + t * 0.39;
+      },
+      () => {
+        b.dispose();
+        m.dispose();
+      },
+    );
+  }
+  function needles(p: P, c: B.Material, n: number, h: number, span: number) {
+    for (let i = 0; i < n; i++) {
+      const b = B.MeshBuilder.CreateCylinder(
+        "splinter",
+        {
+          diameterTop: 0,
+          diameterBottom: 0.042,
+          height: 0.52,
+          tessellation: 4,
+        },
+        scene,
+      );
+      b.material = c;
+      const speed = 1 + 0.62 * Math.cos(i * 32);
+      const dir = new V(
+        Math.cos(i * 2.4),
+        0.54 + 0.48 * Math.sin(i * 7),
+        Math.sin(i * 2.4),
+      ).normalize();
+      b.rotationQuaternion = B.Quaternion.FromUnitVectorsToRef(
+        V.Up(),
+        dir,
+        new B.Quaternion(),
+      );
+      life(
+        span,
+        (t) => {
+          b.position = pos(p, h - 0.68 * t * t).add(dir.scale(speed * t * 1.9));
+          b.scaling.setAll(1 - t * t);
+        },
+        () => b.dispose(),
+      );
+    }
+  }
   const emitters = B.GPUParticleSystem.IsSupported
     ? Array.from({ length: 4 }, (_, i) => {
         const ps = new B.GPUParticleSystem("ash" + i, { capacity: 128 }, scene);
@@ -566,7 +683,29 @@ export async function world(
     : [];
   let slot = 0;
   function effect({ id, p, a, to }: FX) {
+    if (id === 8) {
+      needles(p, blade, 5, 0.82, 0.203);
+      return;
+    }
     if (id >= 8) return;
+    if (id === 1) {
+      vapor(p, "#372925", 4.36, 1, 0.92);
+      needles(p, glow, 13, 0.6, 0.48);
+      const wave = tube(circle(2.89, 0), 0.024, glow);
+      wave.position = pos(p, 0.085);
+      life(
+        0.38,
+        (t) => {
+          wave.scaling.set(1 - (1 - t) ** 3, 1 - t, 1 - (1 - t) ** 3);
+        },
+        () => wave.dispose(),
+      );
+    }
+    if (id === 2) {
+      vapor(p, "#91dfff", 3.8, 0.51, 0.79);
+      needles(p, ice, 9, 0.79, 0.37);
+    }
+
     if (emitters.length) {
       const ps = emitters[slot++ % emitters.length];
       ps.reset();
@@ -578,6 +717,34 @@ export async function world(
       ps.start();
     }
     if (id === 3) {
+      const from = pos(p, 1.22),
+        end = pos(to, 1);
+      for (let j = 1; j <= 4; j++) {
+        const start = V.Lerp(from, end, j * 0.195);
+        const tip = V.Lerp(start, end, 0.18).add(
+          new V(
+            Math.sin(j * 11) * 0.67,
+            j % 2 ? 0.69 : -0.74,
+            Math.cos(j * 11) * 0.71,
+          ),
+        );
+        const branch = tube(
+          [
+            start,
+            V.Lerp(start, tip, 0.34).add(new V(0.21, 0.08, 0.037)),
+            V.Lerp(start, tip, 0.57),
+            tip,
+          ],
+          0.022,
+          volt,
+        );
+        life(
+          0.205,
+          (t) => branch.setEnabled(t < 0.47 || t > 0.67),
+          () => branch.dispose(),
+        );
+      }
+      needles(to, volt, 5, 1, 0.18);
       for (let j = 0; j < 2; j++) {
         const b = tube(
           Array.from({ length: 16 }, (_, i) =>
@@ -589,7 +756,7 @@ export async function world(
               ),
             ),
           ),
-          j ? 0.019 : 0.065,
+          j ? 0.024 : 0.058,
           j ? ice : volt,
         );
         life(
@@ -601,14 +768,16 @@ export async function world(
     }
     if (id === 4) {
       for (let j = 0; j < 3; j++) {
-        const lines = [0.76, 1].map((r) =>
+        const lines = [0, 1].map((edge) =>
           Array.from(
             { length: 33 },
             (_, i) =>
               new V(
-                Math.sin(i * 0.09) * r * 3.5,
+                Math.sin(i * 0.082) *
+                  (3.5 - (0.56 * edge + 0.46) * (1 - i / 32)),
                 i * 0.022,
-                Math.cos(i * 0.09) * r * 3.5,
+                Math.cos(i * 0.082) *
+                  (3.5 - (0.56 * edge + 0.46) * (1 - i / 32)),
               ),
           ),
         );
@@ -618,19 +787,61 @@ export async function world(
           scene,
         );
         b.position = pos(p, 0.22 + j * 0.28);
-        b.material = j === 1 ? glow : blade;
+        const hot = (j === 1 ? glow : blade).clone("whorl echo");
+        hot.alphaMode = B.Constants.ALPHA_ADD;
+        b.material = hot;
+        const filament = tube(lines[0], 0.019, glow);
+        filament.parent = b;
         life(
           0.42,
           (t) => {
-            b.rotation.y = t * 7 + j * 2.1;
-            b.scaling.setAll(1 - t * t);
+            hot.alpha = 0.79 * (1 - t * t);
+            b.rotation.y = (1 - (1 - t) ** 2) * 7 + j * 2.1;
+            b.scaling.setAll(1 - 0.44 * t * t);
           },
-          () => b.dispose(),
+          () => {
+            b.dispose();
+            hot.dispose();
+          },
         );
       }
     }
     if (id === 5) {
-      for (let j = 0; j < 7; j++) {
+      const silhouette = hero.root
+        .getChildMeshes()
+        .filter(
+          (m): m is B.Mesh =>
+            m instanceof B.Mesh && /Harness|Mantle/.test(m.name),
+        );
+      for (let i = 0; i < 3; i++) {
+        const ghost = new B.TransformNode("departed", scene);
+        ghost.scaling.copyFrom(hero.root.scaling);
+        ghost.rotationQuaternion =
+          hero.root.rotationQuaternion?.clone() ?? null;
+        ghost.position = V.Lerp(pos(p), pos(to), i * 0.284);
+        const echo = jade.clone("echo");
+        echo.disableLighting = true;
+        echo.alphaMode = B.Constants.ALPHA_ADD;
+        for (const source of silhouette) {
+          const m = source.clone("afterimage", ghost, true);
+          m.skeleton = source.skeleton;
+          m.material = echo;
+          m.useVertexColors = false;
+          m.alwaysSelectAsActiveMesh = true;
+        }
+        life(
+          0.24 + i * 0.063,
+          (t) => {
+            echo.alpha = 0.325 * (1 - t);
+            ghost.position.y += 0.005;
+          },
+          () => {
+            ghost.dispose();
+            echo.dispose();
+          },
+        );
+      }
+      for (let j = 0; j < 5; j++) {
         const b = tube(
           Array.from({ length: 16 }, (_, i) =>
             V.Lerp(pos(p, 0.45), pos(to, 1), i / 15).add(
@@ -646,14 +857,31 @@ export async function world(
         );
         life(
           0.28,
-          (t) => (b.position.y = 0.4 * t),
+          (t) => (b.position.y += 0.006),
           () => b.dispose(),
         );
       }
     }
 
     if (id === 0) {
-      const lines = [0.79, 1, 1.03].map((r, j) =>
+      for (const r of [2.32, 2.57, 2.98]) {
+        const stroke = tube(
+          Array.from({ length: 26 }, (_, i) =>
+            pos(step(p, a - 1.49 + i * 0.109, r + i * 0.004), 0.59 + i * 0.027),
+          ),
+          r > 2.9 ? 0.017 : 0.009,
+          r > 2.9 ? blade : glow,
+        );
+        life(
+          0.23,
+          (t) => {
+            stroke.position.y = 0.32 * t;
+            stroke.setEnabled(t < 0.98);
+          },
+          () => stroke.dispose(),
+        );
+      }
+      const lines = [0.89, 1, 1.014].map((r, j) =>
         Array.from({ length: 34 }, (_, i) =>
           pos(
             step(
@@ -671,6 +899,7 @@ export async function world(
         scene,
       );
       const m = blade.clone("trail");
+      m.alphaMode = B.Constants.ALPHA_ADD;
       b.material = m;
       life(
         0.32,
@@ -692,7 +921,7 @@ export async function world(
           vertexSource:
             "precision highp float; attribute vec3 position; attribute vec2 uv; uniform mat4 worldViewProjection; varying vec2 v; void main(){v=uv; gl_Position=worldViewProjection*vec4(position,1.);}",
           fragmentSource:
-            "precision highp float; varying vec2 v; uniform sampler2D sheet; uniform vec2 offset; uniform float fade; void main(){vec3 c=texture2D(sheet,offset+vec2(v.x,1.-v.y)*.25).rgb; gl_FragColor=vec4(c*1.7,fade);}",
+            "precision highp float; varying vec2 v; uniform sampler2D sheet; uniform vec2 offset; uniform float fade; void main(){vec3 c=texture2D(sheet,offset+vec2(v.x,1.-v.y)*.25).rgb; gl_FragColor=vec4(c*vec3(1.42,.91,.66),fade);}",
         },
         {
           attributes: ["position", "uv"],
@@ -746,17 +975,36 @@ export async function world(
         );
         b.material = ice;
         b.position = pos(step(p, i * 2.4, 0.6), 0.44);
+        b.material = i % 2 ? ice : blade;
         b.rotation.set(Math.sin(i) * 0.7, 0, Math.cos(i) * 0.7);
         life(
           0.5,
-          (t) => b.scaling.setAll(1.28 * (1 - t * t)),
+          (t) => {
+            b.scaling.setAll((0.83 + 0.4 * Math.cos(i)) * (1 - t * t));
+            b.position = pos(
+              step(p, i * 2.4, 0.26 + t * 1.45),
+              0.45 + Math.sin(t * Math.PI) * 0.79,
+            );
+            b.rotation.z += 0.044;
+          },
           () => b.dispose(),
         );
       }
     }
     if (id < 8) {
       flash.position = pos(p, 1.8);
-      flash.diffuse = id === 2 ? hex("#44caff") : hex("#ff7021");
+      flash.diffuse = hex(
+        [
+          "#ffcd83",
+          "#ff6314",
+          "#44caff",
+          "#9881ff",
+          "#f48e31",
+          "#24ffcb",
+          "#ff7021",
+          "#ecc385",
+        ][id],
+      );
       life(
         0.36,
         (t) => (flash.intensity = 30 * (1 - t)),
@@ -785,8 +1033,10 @@ export async function world(
     const close = fires.slice().sort((a, b) => dist(p, a) - dist(p, b));
     lights.forEach((l, i) => {
       l.position = pos(close[i], 2.1);
-      l.intensity = 48 + 6 * Math.sin(time * 9 + i);
+      l.intensity = 29 + 4 * Math.sin(time * 9 + i);
     });
+    hero.equip(g.data.gear[0]?.base ?? 0);
+    planted = g.hp > 0 && g.action !== 5;
     hero.root.position = pos(p);
     hero.root.rotationQuaternion = B.Quaternion.RotationYawPitchRoll(
       g.a + Math.PI,
@@ -849,11 +1099,12 @@ export async function world(
         b.stop();
         continue;
       }
+      b.flare?.setEnabled(m.hp <= types[m.kind][1] / 2);
       b.root.position = pos(m);
       b.shadow.position = pos(m, 0.035);
       b.root.rotationQuaternion = B.Quaternion.RotationYawPitchRoll(
         m.a + Math.PI,
-        0,
+        Math.min(0.13, m.hit) * 0.91,
         0,
       );
       b.play(
@@ -891,7 +1142,28 @@ export async function world(
         b.material = ice;
         b.rotation.set(Math.PI / 2, s.a, 0);
         shards.set(s, b);
-        const tail = new B.TrailMesh("frost wake", b, scene, 0.18, 5, true);
+        for (let k = 0; k < 4; k++) {
+          const fin = B.MeshBuilder.CreateCylinder(
+            "fletching",
+            {
+              diameterTop: 0,
+              diameterBottom: 0.107,
+              height: 1.21,
+              tessellation: 4,
+            },
+            scene,
+          );
+          fin.material = k % 2 ? blade : ice;
+          fin.parent = b;
+          fin.position.set(
+            0.21 * Math.cos(k * 1.57),
+            -0.65,
+            0.21 * Math.sin(k * 1.57),
+          );
+          fin.rotation.z = -Math.cos(k * 1.57) * 0.29;
+          fin.rotation.x = Math.sin(k * 1.57) * 0.29;
+        }
+        const tail = new B.TrailMesh("frost wake", b, scene, 0.115, 7, true);
         tail.material = ice;
         b.onDisposeObservable.addOnce(() => tail.dispose());
       }

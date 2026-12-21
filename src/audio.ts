@@ -26,6 +26,31 @@ export function play(id: number) {
   tone.connect(gain);
   tone.start();
   tone.stop(t + duration);
+  // Strike transients and delayed, inharmonic metal resonances.
+  if (id < 6 || id === 8) {
+    const resonance = [131, 57, 2294, 1280, 185, 536, 0, 0, 965][id];
+    const count = id === 4 ? 3 : 2;
+    for (let k = 0; k < count; k++) {
+      const at = t + (id === 4 ? 0.082 : 0.024) * k;
+      const partial = ctx.createOscillator(),
+        env = ctx.createGain();
+      partial.type = id === 3 ? "square" : "sine";
+      partial.frequency.setValueAtTime(resonance * (1 + 0.73 * k), at);
+      partial.frequency.exponentialRampToValueAtTime(
+        resonance * (id === 2 ? 1.04 : 0.42),
+        at + duration,
+      );
+      env.gain.setValueAtTime(0.001, at);
+      env.gain.exponentialRampToValueAtTime(
+        id === 3 ? 0.016 : 0.058,
+        at + 0.006,
+      );
+      env.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+      partial.connect(env).connect(ctx.destination);
+      partial.start(at);
+      partial.stop(at + duration + 0.01);
+    }
+  }
   const data = ctx.createBuffer(
     1,
     Math.ceil(ctx.sampleRate * duration),

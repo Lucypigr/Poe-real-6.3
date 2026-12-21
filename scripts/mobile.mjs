@@ -3,7 +3,10 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 const [api = "gl", scene = "battle", seconds = "60", stress = "20", q = "1"] =
   process.argv.slice(2);
-const dir = "evidence/" + [api, scene, seconds, stress, q].join("-");
+const dir =
+  "evidence/" +
+  (process.argv[7] ?? "") +
+  [api, scene, seconds, stress, q].join("-");
 try {
   const p = await page(true);
   await p.context().grantPermissions(["clipboard-write", "clipboard-read"]);
@@ -14,6 +17,8 @@ try {
   );
   for (const [key, val] of Object.entries({ api, scene, seconds, stress, q }))
     await p.locator("select[name=" + key + "]").selectOption(val);
+  if (process.argv[8] === "auto")
+    await p.selectOption("select[name=scale]", "auto");
   await p.screenshot({ path: "evidence/choose.jpg" });
   await p.locator("#choose button").tap();
   await p.waitForFunction(() =>
@@ -34,7 +39,10 @@ try {
   assert.equal(final, await p.locator("#meter pre").textContent());
   assert(final.includes("已完成"));
   if (Number(q) >= 2)
-    assert(Number(final.split("post passes ")[1]) > 0, "camera post passes missing");
+    assert(
+      Number(final.split("post passes ")[1]) > 0,
+      "camera post passes missing",
+    );
   assert.equal(
     await p.evaluate(() => localStorage.getItem("rift-oath.m01")),
     "preserve-this",

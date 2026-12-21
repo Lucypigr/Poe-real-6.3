@@ -25,3 +25,12 @@
 1. 沉鐘之王需要專屬鐘甲、破損披風、兩階段姿態和更清楚的手臂預警。現用放大 Warrior。
 2. 紅披風守誓者與三種骷髏保留識別色及骨架動作接口，後續替換為風化金屬、粗織布、舊骨與有法線及粗糙度細節的貼圖，保留斜俯視武器輪廓。
 3. 斷首雕像、祭壇和長廊的重複部件需專用殘破雕刻、碎邊、積灰和遠景遮擋資產。先保留 KayKit 的比例與可讀性。這一版僅限制啞光石材及階毯受光，避免 PBR 火把亮度使標準材質泛白。
+
+## M01.2 · 美術製作及可重現來源
+
+- 原動作來源為表首固定版本的 KayKit Adventurers Knight，作者 Kay Lousberg，CC0 1.0，見 public/hero.txt。保留 12 段動作並重新定位上身、手腕、骨盆與腿部，移除控制骨，以共同的 24 關節綁定五套專案自製外形。未再載入舊 Knight 與四隻 Skeletons 的外形和武器。KayKit Dungeon Remastered 的 torch_lit、candle_triple、banner_patternA_red 續用，授權同上表，副本 dungeon.txt。
+- Votary、Husk、Shade、Cantor、Vesper 的盔甲、面甲、武器、披風、附件和鐘冠焰由專案腳本 scripts/forge.py 生成。變形用同一右手骨槽，裝備時切換對應網格。靜態塑像取 Votary 姿勢。CC0 來源允許商用、改作和再散布。
+- Lancet 窗牆、Cluster 束柱、Reliquary 祭壇及 Scree 碎石為本專案原創，Blender 4.3.2 scripts/nave.py 產出 GLB、UV 及頂點光照。Lite 省去微小倒角；並非刪除遊戲物件。頂點烘焙是方向、朝向與基座衰減近似，未使用光追 GI。
+- scripts/slate.py 以固定亂數與解析光源產生 shale、fracture、cavity（RGB 為 AO、粗糙度、金屬度）和六張 nave 環境貼圖。scripts/veil.py 產生 inferno 火焰序列、mist 霧遮罩、patina 表面紋理。未使用外部照片、影片、生成模型權重或第三方音檔。音效來自 src/audio.ts 的 Web Audio 合成，圖示為 src/heraldry.ts 原創 SVG。
+- docs/m01.2/concept.png 為本次對話產生的原創 AI 視覺方向圖，僅供美術比對，非遊戲素材或截圖。沒有租用 GPU 或購買 API。新製作內容未另授 CC0，外部來源的 CC0 條款只適用於該來源。
+- 根目錄使用已入庫的 Knight.glb 或先執行 python scripts/assets.py 重建原始套件。Python 3.12 配合 numpy、scipy、Pillow 執行 python scripts/forge.py、python scripts/slate.py、python scripts/veil.py。Blender 執行 blender -b -t 3 -P scripts/nave.py。生成後執行 npm test 及 npm run build。

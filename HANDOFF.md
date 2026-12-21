@@ -18,3 +18,7 @@ main 程式 cf89115，含工作流程的候選 abfd71e。[驗收及部署](https
 ### M01.1 正式站已核對 · 2026-12-22 台灣
 
 main 程式與 Pages revision.txt 為 c36999edb46adc5a79bf19f08b2b2cfa3d8cf421。[Actions 50845711104](https://github.com/Lucypigr/Poe-real-6.3/actions/runs/50845711104) 成功。文件回填不重新部署。已修正相機後製計時。雙後端通關、三輪資源回收、CI 三組 60 秒及公開站操作詳見 [PROFILE](docs/m01.1/PROFILE.md)。10 分鐘為較早中畫質穩定性樣本。留意首次載入曾有單一模組 503，重試已恢復，待評估打包與弱網啟動。優先取得 iPhone、Android 同機對照及高溫長測，檢查透明階段、GL 50 與 GPU 20 退步。不啟動 M02。
+
+## M01.2 候選版 0.1.2 · 2026-12-22 台灣
+
+基準 94252d6，GitHub archive/m01.1 可恢復。沿用遊戲與試煉路徑、技能和存檔。新版世界在 src/world.ts，HUD 在 src/heraldry.ts、main.ts、style.css。素材重建見 ASSET_CREDITS.md。測試、視覺與效能限制見 [QA](docs/m01.2/QA.md)。完成 26 項測試和建置。未拿到新版本手機報告前不可聲稱已達真機目標。只推進 M01.2。

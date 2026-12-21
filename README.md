@@ -25,3 +25,11 @@ Node 24，先執行 npm ci，再用 npm run dev。npm test 執行 Vitest，npm r
 橫向開啟效能試煉，預設中畫質、20 隻、60 秒。選擇後端、定點待機或自動戰鬥，按「開始測試」。手機保持前景，結束按「複製報告」。若系統拒絕剪貼簿權限，可長按選取報告。建議一併提供裝置型號、系統、低電量模式及發熱情況。測試不會改動正常遊戲進度。正式遊戲的設定選單也能進入，切頁會結束本輪地城。
 
 開發重現另見 scripts/compare.mjs、scripts/mobile.mjs、scripts/lifecycle.mjs 與 scripts/visual.mjs。M01 舊版 12 幀指令只供相容，M01.1 固定對照的 20 幀樣本和限時實測分開記錄。
+
+## M01.2 · 沉鐘聖所
+
+[遊戲](https://lucypigr.github.io/Poe-real-6.3/) · [中畫質自適應 20 怪](https://lucypigr.github.io/Poe-real-6.3/?perf=1&api=gpu&q=1&scene=battle&scale=auto&stress=20&seconds=60) · [驗收報告](docs/m01.2/QA.md)
+
+沿用 M01.1 的操作與存檔。普通入口不再載入舊人物外形。舞台、裝備及動作規格見 DESIGN.md，生成與授權見 ASSET_CREDITS.md。若瀏覽器不支援 WebGPU，可在效能試煉選擇 WebGL 2。測試自動補員，不會修改遊戲進度。
+
+以相同 BASE 重現。node scripts/fitting.mjs 測試鞋底、右手和三種武器。node scripts/poses.mjs roster 產生角色檢查鏡頭。node scripts/reel.mjs release 將受控技能取樣存至 evidence/release。node scripts/mobile.mjs gpu battle 60 20 1 final auto 執行 60 秒固定種子戰鬥。20 可換成 50、100，60 可換成 600，1 換成 2 為高畫質。省略最後兩項保留既有固定畫質測試介面。

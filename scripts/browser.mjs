@@ -25,6 +25,12 @@ export async function page(touch = false) {
     console.error("ERROR", e.stack?.slice(0, 460));
   });
   p.on("console", (m) => {
+    if (
+      /WebGPU uncaptured error|GPUValidationError|Error compiling effect/.test(
+        m.text(),
+      )
+    )
+      errors.push(m.text().slice(0, 260));
     if (m.type() === "error" || m.text().includes("Babylon.js v"))
       console.log(m.text().slice(0, 200));
   });

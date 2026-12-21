@@ -1,3 +1,4 @@
+import { icon } from "./heraldry";
 import "./style.css";
 import { lab, setup } from "./lab";
 import { config, adapt, initialScale } from "./perf";
@@ -44,14 +45,6 @@ const count =
   0;
 const key = "rift-oath.m01",
   mode = test?.api ?? (params.get("api") || "auto");
-const icons = [
-  "M5 28 23 4 29 3 28 9 7 29ZM6 16 17 27M4 24 8 28M23 5 26 8",
-  "M16 2C21 13 9 12 11 19Q6 17 8 10C-4 30 26 39 27 18Q27 13 22 8Q23 14 19 15Q22 7 16 2ZM16 17Q13 24 11 24Q17 34 21 24Z",
-  "M16 2 21 12 16 30 11 12ZM3 9 9 12 12 24ZM29 9 23 12 20 24ZM11 12H21",
-  "M19 2 6 18H14L10 30 27 12H18L24 2ZM3 9 8 5M24 26 29 21",
-  "M3 18C1 2 26-3 28 15Q16-1 3 18ZM29 14C31 30 6 35 4 17Q16 33 29 14ZM16 12 20 16 16 20 12 16Z",
-  "M3 9H11L17 16 11 23H3L10 16ZM14 5H20L30 16 20 27H14L23 16Z",
-];
 const keys = ["1", "2", "3", "4", "5", "Space"];
 const buttons = skills.map(([name], i) => {
   const b = document.createElement("button");
@@ -62,12 +55,7 @@ const buttons = skills.map(([name], i) => {
     "--c",
     ["#ffe29b", "#ff773c", "#69ddff", "#bb9bff", "#ffd27e", "#68fdd2"][i],
   );
-  b.innerHTML =
-    '<svg viewBox="0 0 32 32"><path d="' +
-    icons[i] +
-    '"/></svg><span>' +
-    keys[i] +
-    "</span><b></b>";
+  b.innerHTML = icon(i) + "<span>" + keys[i] + "</span><b></b>";
   el("#actions").append(b);
   return b;
 });
@@ -128,7 +116,11 @@ function dialog(title: string, html: string, close = true) {
   };
 }
 const description = (i: Item) =>
-  '<font color="' +
+  '<i class="relic" style="color:' +
+  colors[i.tier] +
+  '">' +
+  icon(i.base, true) +
+  '</i><font color="' +
   colors[i.tier] +
   '">' +
   rarity[i.tier] +
@@ -389,13 +381,22 @@ function ui() {
   const king = g.mobs.find((m) => m.kind === 3);
   el("#boss").hidden = !king || g.p.z < 18;
   if (king) {
-    el("#boss").textContent = "沉鐘之王" + (king.hp <= 260 ? " · 震怒" : "");
+    el("#boss").textContent =
+      "沉鐘之王" +
+      (king.hp <= 260 ? " · 震怒" : "") +
+      "　" +
+      Math.ceil(king.hp / 5.2) +
+      "%";
     el("#boss").style.setProperty("--p", king.hp / 5.2 + "%");
   }
   el("sup").textContent = g.data.bag.length ? String(g.data.bag.length) : "";
   const drop = g.loot.find((m) => dist(g.p, m) < 2.6);
   el("#take").hidden = !drop;
-  if (drop) el("#take").textContent = "拾取 · " + bases[drop.item.base];
+  if (drop) {
+    el("#take").style.color = colors[drop.item.tier];
+    el("#take").textContent =
+      "拾取　" + rarity[drop.item.tier] + " · " + bases[drop.item.base];
+  }
   el("#again").hidden = !g.won;
   buttons.forEach(
     (b, i) =>
@@ -415,7 +416,7 @@ function ui() {
       labels.set(obj, n);
       el("#labels").append(n);
       if (loot) {
-        n.textContent = bases[obj.item.base];
+        n.textContent = "◆ " + bases[obj.item.base];
         n.style.color = colors[obj.item.tier];
       }
     }
@@ -451,6 +452,26 @@ w.engine.runRenderLoop(() => {
   const started = monitor?.start() ?? 0;
   const ms = w.engine.getDeltaTime(),
     dt = Math.min(0.12, ms / 1000);
+  // Resize before rendering. WebGPU must submit the preceding frame before its targets are replaced.
+  if (
+    (test ? test.adaptive : !count && !params.has("fixed")) &&
+    (adjust += dt) > 3
+  ) {
+    adjust = 0;
+    const current = w.engine.getHardwareScalingLevel();
+    const next = adapt(
+      current,
+      initialScale(q, innerWidth, innerHeight),
+      w.engine.getFps(),
+      reduced,
+    );
+    if (Math.abs(current - next.scale) > 0.01)
+      w.engine.setHardwareScalingLevel(next.scale);
+    if (next.reduced !== reduced) {
+      reduced = next.reduced;
+      w.budget(reduced);
+    }
+  }
   moving = point(
     stick.x + Number(held.has("KeyD")) - Number(held.has("KeyA")),
     stick.z + Number(held.has("KeyW")) - Number(held.has("KeyS")),
@@ -495,25 +516,6 @@ w.engine.runRenderLoop(() => {
     if (sample.length > 1800) sample.shift();
   }
   monitor?.end(started, sceneCost, reduced);
-  if (
-    (test ? test.adaptive : !count && !params.has("fixed")) &&
-    (adjust += dt) > 3
-  ) {
-    adjust = 0;
-    const current = w.engine.getHardwareScalingLevel();
-    const next = adapt(
-      current,
-      initialScale(q, innerWidth, innerHeight),
-      w.engine.getFps(),
-      reduced,
-    );
-    if (Math.abs(current - next.scale) > 0.01)
-      w.engine.setHardwareScalingLevel(next.scale);
-    if (next.reduced !== reduced) {
-      reduced = next.reduced;
-      w.budget(reduced);
-    }
-  }
   if (!g.hp && (dead += dt) > 1.1) {
     dead = 0;
     dialog(
