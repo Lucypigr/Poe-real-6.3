@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+  /><link rel="icon" href="data:," /><title>裂界 · 幽燼誓約</title>
+  <body>
+    <canvas id="view"></canvas>
+    <main id="hud" hidden>
+      <div id="labels"></div>
+      <section id="vitals">
+        <div class="crest"><i id="level"></i></div>
+        <div class="rows">
+          <div class="bar hp"><span></span></div>
+          <div class="bar mp"><span></span></div>
+          <div class="bar xp"></div>
+        </div>
+      </section>
+      <section id="zone">
+        <small>✧　幽 燼 誓 約　✧</small>
+        <div id="area">灰燼前庭</div>
+        <div id="boss" hidden></div>
+      </section>
+      <nav>
+        <button id="bag" title="背包 B" aria-label="背包">
+          <svg viewBox="0 0 32 32">
+            <path
+              d="M11 8V5Q16 1 21 5V8 M5 12Q5 7 10 7H22Q27 7 27 12L29 26Q16 30 3 26Z M5 13L16 18 27 13 M14 17V21H18V17"
+            /></svg
+          ><sup></sup></button
+        ><button id="settings" aria-label="設定">
+          <svg viewBox="0 0 32 32">
+            <path
+              d="M4 8H12M16 8H28M4 16H20M24 16H28M4 24H8M12 24H28M13 5H16V11H13ZM20 13H23V19H20ZM8 21H11V27H8Z"
+            />
+          </svg>
+        </button>
+      </nav>
+      <div id="hint">WASD 移動　／　左鍵斬擊　／　E 拾取</div>
+      <div id="pad"><div></div></div>
+      <div id="actions"></div>
+      <button id="take" hidden></button
+      ><button id="again" hidden>再入裂界</button>
+      <div id="toast"></div>
+    </main>
+    <div id="loading">
+      <small>R I F T　 O A T H</small>
+      <h1>裂界　幽燼誓約</h1>
+      <span>正在喚醒沉鐘…</span>
+    </div>
+    <dialog id="panel"></dialog>
+    <div id="portrait">請將手機轉至橫向</div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

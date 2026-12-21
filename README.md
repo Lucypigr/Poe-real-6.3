@@ -1,1 +1,19 @@
-# Poe-real-6.3
+# 裂界 · 幽燼誓約
+
+M01，原創斜俯視地城 ARPG。穿過灰燼前庭與懺悔長廊，在沉鐘聖所擊敗沉鐘之王。撿起傳奇裝備後再入裂界。
+
+## 操作
+
+- 鍵鼠用 WASD 移動，左鍵朝游標連斬。1～5 依序為裂刃、焚葬、霜槍、雷鏈、迴鋒。空白鍵影躍，E 拾取，B 打開行囊，Esc 設定。
+- 手機轉橫向。左拇指移動，右側點按選敵或拖曳指定技能方向。靠近戰利品點拾取，點右上背包後選裝備更換。
+- 避開橙紅色預警區。血量歸零可重挑，進度按網站來源儲存在本機。再入地城、重載或改畫質會重置當輪敵人與地面物品。角色等級、經驗、已拾取物品、穿戴及通關數保留。
+
+## 重現
+
+Node 24，先執行 npm ci，再用 npm run dev。npm test 執行 Vitest，npm run build 會先型別檢查，再以相對路徑建立 dist。必須經 HTTP(S) 載入。WebGPU 需要安全來源與可用的 adapter。測試用 Chromium 預設路徑為 /usr/bin/chromium，CI 改用 Playwright 安裝的版本。
+
+- 自動模式先試 WebGPU，無法初始化時改用 WebGL 2。以 ?api=gpu 或 ?api=gl 強制單一後端。q=0 到 q=3 代表低到極高。
+- npm run dev 啟動後，分別執行 node scripts/play.mjs、node scripts/touch.mjs。可設定 BASE 指向實際預覽網址，包含結尾斜線。API=gpu 可測 WebGPU。
+- node scripts/bench.mjs gl-0-20 gl-0-50 gl-0-100 gpu-0-20 gpu-0-50 gpu-0-100 依次測量固定數量的骨架角色。輸出順序為引擎、角色數、啟動毫秒、JS 堆 MiB、當幀繪製呼叫、FPS、平均幀毫秒。
+- node scripts/frames.mjs 在本機開發伺服器拍攝技能分鏡，使用人工前置狀態。正常玩家路徑在 play.mjs。
+- 工作流程見 .github/workflows/pages.yml。正式版本以 revision.txt 對應 commit。部署狀態查 HANDOFF.md 和 Actions。

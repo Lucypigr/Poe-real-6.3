@@ -1,0 +1,480 @@
+import "./style.css";
+import { world } from "./world";
+import {
+  Game,
+  point,
+  angle,
+  dist,
+  skills,
+  restore,
+  types,
+  bases,
+  mods,
+  rarity,
+  colors,
+  type Item,
+} from "./game";
+import { resume, play } from "./audio";
+const el = (s: string) => document.querySelector<HTMLElement>(s)!;
+const canvas = document.querySelector("canvas")!,
+  panel = document.querySelector("dialog")!;
+const url = new URL(location.href),
+  params = url.searchParams;
+const q = Math.max(
+  0,
+  Math.min(
+    3,
+    Number(
+      params.get("q") ?? (matchMedia("(pointer:coarse)").matches ? 1 : 2),
+    ) | 0,
+  ),
+);
+const count =
+  [20, 50, 100].find((n) => n === Number(params.get("stress"))) ?? 0;
+const key = "rift-oath.m01",
+  mode = params.get("api") || "auto";
+const icons = [
+  "M5 28 23 4 29 3 28 9 7 29ZM6 16 17 27M4 24 8 28M23 5 26 8",
+  "M16 2C21 13 9 12 11 19Q6 17 8 10C-4 30 26 39 27 18Q27 13 22 8Q23 14 19 15Q22 7 16 2ZM16 17Q13 24 11 24Q17 34 21 24Z",
+  "M16 2 21 12 16 30 11 12ZM3 9 9 12 12 24ZM29 9 23 12 20 24ZM11 12H21",
+  "M19 2 6 18H14L10 30 27 12H18L24 2ZM3 9 8 5M24 26 29 21",
+  "M3 18C1 2 26-3 28 15Q16-1 3 18ZM29 14C31 30 6 35 4 17Q16 33 29 14ZM16 12 20 16 16 20 12 16Z",
+  "M3 9H11L17 16 11 23H3L10 16ZM14 5H20L30 16 20 27H14L23 16Z",
+];
+const keys = ["1", "2", "3", "4", "5", "Space"];
+const buttons = skills.map(([name], i) => {
+  const b = document.createElement("button");
+  b.className = "skill";
+  b.title = name;
+  b.setAttribute("aria-label", name);
+  b.style.setProperty(
+    "--c",
+    ["#ffe29b", "#ff773c", "#69ddff", "#bb9bff", "#ffd27e", "#68fdd2"][i],
+  );
+  b.innerHTML =
+    '<svg viewBox="0 0 32 32"><path d="' +
+    icons[i] +
+    '"/></svg><span>' +
+    keys[i] +
+    "</span><b></b>";
+  el("#actions").append(b);
+  return b;
+});
+let timer = 0;
+function say(s: string) {
+  el("#toast").textContent = s;
+  clearTimeout(timer);
+  timer = window.setTimeout(() => (el("#toast").textContent = ""), 1850);
+}
+let writable = !count,
+  data;
+try {
+  const raw = localStorage.getItem(key);
+  if (raw && !count) data = restore(raw);
+} catch {
+  writable = false;
+}
+function save() {
+  if (!writable) return;
+  try {
+    localStorage.setItem(key, JSON.stringify(g.data));
+  } catch {
+    writable = false;
+    say("儲存失敗，請保留此分頁");
+  }
+}
+let g = new Game(data, save, count);
+const held = new Set<string>();
+let stick = point(),
+  moving = point(),
+  padId = -1,
+  attack = false,
+  dir: number | undefined,
+  queued = -1,
+  expires = 0;
+const aims = new Map<number, { x: number; y: number; id: number }>();
+function clear() {
+  held.clear();
+  aims.clear();
+  stick = point();
+  padId = -1;
+  attack = false;
+  queued = -1;
+  el("#pad div").style.transform = "";
+}
+function dialog(title: string, html: string, close = true) {
+  clear();
+  panel.innerHTML =
+    (close ? '<button class="close" aria-label="關閉">✕</button>' : "") +
+    "<h2>" +
+    title +
+    "</h2>" +
+    html;
+  if (!panel.open) panel.showModal();
+  if (close) el(".close").onclick = () => panel.close();
+  panel.oncancel = (e) => {
+    if (!close) e.preventDefault();
+  };
+}
+const description = (i: Item) =>
+  '<font color="' +
+  colors[i.tier] +
+  '">' +
+  rarity[i.tier] +
+  " · " +
+  bases[i.base] +
+  "</font><span>" +
+  i.props.map(([k, v]) => mods[k] + " +" + v).join("　") +
+  "</span>";
+function bag() {
+  const d = g.data;
+  dialog(
+    "行囊　·　Lv. " + d.level,
+    "<small>經驗 " +
+      d.xp +
+      " / " +
+      g.need +
+      "　　通關 " +
+      d.wins +
+      "</small><p>已裝備</p>" +
+      d.gear
+        .map(
+          (it, i) =>
+            '<div class="item">' +
+            ["兵器", "衣甲", "足具", "指環"][i] +
+            "　" +
+            (it ? description(it) : "—") +
+            "</div>",
+        )
+        .join("") +
+      "<p>背包　·　點選裝備以替換</p>" +
+      (d.bag.length
+        ? d.bag
+            .map(
+              (it, i) =>
+                '<button class="item" data-item="' +
+                i +
+                '">' +
+                description(it) +
+                "</button>",
+            )
+            .join("")
+        : "靠近戰利品後點選拾取"),
+  );
+  panel.querySelectorAll<HTMLButtonElement>("[data-item]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        g.equip(Number(b.dataset.item));
+        play(10);
+        bag();
+      }),
+  );
+}
+function pickup() {
+  const i = g.pickup();
+  if (i) {
+    play(10);
+    say("獲得　" + bases[i.base]);
+  }
+}
+function retry() {
+  if (count) return;
+  g = new Game(g.data, save, count);
+  panel.close();
+  clear();
+}
+el("#take").onclick = pickup;
+el("#again").onclick = retry;
+el("#bag").onclick = bag;
+function cast(i: number, a?: number) {
+  if (panel.open || !g.hp) return;
+  if (i === 5 && a === undefined && (moving.x || moving.z))
+    a = angle(point(), moving);
+  if (g.action >= 0) {
+    queued = i;
+    dir = a;
+    expires = performance.now() + 650;
+    return;
+  }
+  if (!g.cast(i, a) && g.mp < skills[i][2]) say("靈力不足");
+}
+function input() {
+  addEventListener("pointerdown", resume);
+  addEventListener("keydown", resume);
+  window.onkeydown = (e) => {
+    if (panel.open) {
+      if (e.code === "KeyB" && panel.querySelector(".item")) panel.close();
+      return;
+    }
+    if (e.repeat) return;
+    held.add(e.code);
+    const i = [
+      "Digit1",
+      "Digit2",
+      "Digit3",
+      "Digit4",
+      "Digit5",
+      "Space",
+    ].indexOf(e.code);
+    if (i >= 0) {
+      e.preventDefault();
+      cast(i);
+    }
+    if (e.code === "KeyE") pickup();
+    if (e.code === "KeyB") bag();
+    if (e.code === "Escape") settings();
+  };
+  window.onkeyup = (e) => held.delete(e.code);
+  const pad = el("#pad");
+  pad.onpointerdown = (e) => {
+    if (padId !== -1) return;
+    padId = e.pointerId;
+    pad.setPointerCapture(padId);
+    drag(e);
+  };
+  function drag(e: PointerEvent) {
+    if (e.pointerId !== padId) return;
+    const r = pad.getBoundingClientRect(),
+      dx = e.clientX - r.x - r.width / 2,
+      dy = e.clientY - r.y - r.height / 2;
+    const len = Math.max(38, Math.hypot(dx, dy));
+    stick = point(dx / len, -dy / len);
+    el("#pad div").style.transform =
+      "translate(" + stick.x * 38 + "px," + -stick.z * 38 + "px)";
+  }
+  pad.onpointermove = drag;
+  pad.onlostpointercapture = (e) => {
+    if (e.pointerId === padId) {
+      stick = point();
+      padId = -1;
+      el("#pad div").style.transform = "";
+    }
+  };
+  buttons.forEach((b, id) => {
+    b.onpointerdown = (e) => {
+      b.setPointerCapture(e.pointerId);
+      aims.set(e.pointerId, { id, x: e.clientX, y: e.clientY });
+    };
+    b.onpointerup = (e) => {
+      const start = aims.get(e.pointerId);
+      if (!start) return;
+      const dx = e.clientX - start.x,
+        dy = start.y - e.clientY;
+      cast(id, Math.hypot(dx, dy) > 14 ? Math.atan2(dx, dy) : undefined);
+      aims.delete(e.pointerId);
+    };
+    b.onlostpointercapture = (e) => aims.delete(e.pointerId);
+  });
+  canvas.onpointerdown = (e) => {
+    if (e.button || e.pointerType === "touch") return;
+    canvas.setPointerCapture(e.pointerId);
+    attack = true;
+    const c = w.project(g.p, 0);
+    dir = Math.atan2(e.clientX - c.x, (c.y - e.clientY) * 1.25);
+    cast(0, dir);
+  };
+  canvas.onlostpointercapture = () => (attack = false);
+  window.onblur = () => {
+    clear();
+    if (!panel.open && g.hp && !count) settings();
+  };
+  document.onvisibilitychange = () => {
+    if (document.hidden) clear();
+  };
+  window.onresize = () => w.engine.resize();
+}
+function settings() {
+  dialog(
+    "裂界 · 幽燼誓約",
+    "<p>沿長廊往北，擊敗沉鐘之王。離開後保留等級與裝備，下次從前庭出發。</p><p>WASD 移動，按住左鍵攻擊，B 開背包，E 拾取。點按自動選敵，拖曳技能指定方向。</p>" +
+      skills
+        .map(
+          ([n, , cost, cd], i) =>
+            keys[i] + "　" + n + "　" + cost + " 靈力　" + cd + " 秒",
+        )
+        .join("<br>") +
+      '<p>畫質 <select id="quality">' +
+      ["低", "中", "高", "極高"]
+        .map((n, i) => '<option value="' + i + '">' + n + "</option>")
+        .join("") +
+      '</select> <select id="api"><option value="auto">自動</option><option value="gl">WebGL 2</option><option value="gpu">WebGPU</option></select></p><small>' +
+      w.engine.name +
+      " · " +
+      w.engine.getFps().toFixed(1) +
+      " FPS · " +
+      (writable ? "自動存檔" : "唯讀") +
+      '</small><br><button id="apply">套用並重入地城</button><button id="resume">繼續</button>',
+  );
+  const quality = panel.querySelector<HTMLSelectElement>("#quality")!,
+    api = panel.querySelector<HTMLSelectElement>("#api")!;
+  quality.value = String(q);
+  api.value = mode;
+  el("#apply").onclick = () => {
+    params.set("q", quality.value);
+    params.set("api", api.value);
+    location.assign(url);
+  };
+  el("#resume").onclick = () => panel.close();
+}
+const w = await world(canvas, mode, q).catch((e) => {
+  el("#loading span").textContent = "渲染初始化失敗 · " + e.message;
+  const b = document.createElement("button");
+  b.textContent = "使用 WebGL 2 重新載入";
+  b.onclick = () => {
+    params.set("api", "gl");
+    location.assign(url);
+  };
+  el("#loading").append(b);
+  throw e;
+});
+input();
+el("#settings").onclick = settings;
+const labels = new Map<object, HTMLElement>();
+function place(node: HTMLElement, p: typeof g.p, h: number) {
+  const v = w.project(p, h);
+  node.style.left = v.x + "px";
+  node.style.top = v.y + "px";
+}
+function ui() {
+  const hp = Math.ceil(g.hp),
+    mp = Math.floor(g.mp);
+  el("#level").textContent = String(g.data.level);
+  el(".hp span").textContent = hp + " / " + g.max;
+  el(".mp span").textContent = mp + " / " + g.mana;
+  for (const [name, f] of [
+    [".hp", g.hp / g.max],
+    [".mp", g.mp / g.mana],
+    [".xp", g.data.xp / g.need],
+  ] as const)
+    el(name).style.setProperty("--p", 100 * f + "%");
+  el("#area").textContent = count
+    ? "試煉 · " + count
+    : g.won
+      ? "誓約已成"
+      : g.p.z < 8
+        ? "灰燼前庭"
+        : g.p.z < 18
+          ? "懺悔長廊"
+          : "沉鐘聖所";
+  const king = g.mobs.find((m) => m.kind === 3);
+  el("#boss").hidden = !king || g.p.z < 18;
+  if (king) {
+    el("#boss").textContent = "沉鐘之王" + (king.hp <= 260 ? " · 震怒" : "");
+    el("#boss").style.setProperty("--p", king.hp / 5.2 + "%");
+  }
+  el("sup").textContent = g.data.bag.length ? String(g.data.bag.length) : "";
+  const drop = g.loot.find((m) => dist(g.p, m) < 2.6);
+  el("#take").hidden = !drop;
+  if (drop) el("#take").textContent = "拾取 · " + bases[drop.item.base];
+  el("#again").hidden = !g.won;
+  buttons.forEach(
+    (b, i) =>
+      (b.lastElementChild!.textContent =
+        g.cd[i] > 0.05 ? g.cd[i].toFixed(1) : ""),
+  );
+  for (const [key, node] of labels)
+    if (
+      ![...g.mobs, ...g.loot].includes(
+        key as typeof g.p & (typeof g.mobs)[number],
+      )
+    ) {
+      node.remove();
+      labels.delete(key);
+    }
+  for (const obj of [...g.mobs, ...g.loot]) {
+    const loot = "item" in obj;
+    if (!labels.has(obj)) {
+      const n = document.createElement(loot ? "em" : "i");
+      labels.set(obj, n);
+      el("#labels").append(n);
+      if (loot) {
+        n.textContent = bases[obj.item.base];
+        n.style.color = colors[obj.item.tier];
+      }
+    }
+    const node = labels.get(obj)!;
+    node.hidden = dist(obj, g.p) > 10 || (!loot && obj.kind === 3);
+    if (!node.hidden) {
+      place(node, obj, loot ? 1 : 2.34);
+      if (!loot)
+        node.style.setProperty(
+          "--p",
+          (100 * obj.hp) / types[obj.kind][1] + "%",
+        );
+    }
+  }
+}
+let loadMs = 0;
+const sample: number[] = [];
+let frames = 0,
+  dead = 0,
+  adjust = 0;
+if (import.meta.env.DEV || params.has("probe"))
+  Object.assign(window, { getGame: () => g, w, readyMs: () => loadMs, sample });
+w.engine.runRenderLoop(() => {
+  if (
+    panel.open ||
+    document.hidden ||
+    matchMedia("(orientation:portrait) and (pointer:coarse)").matches
+  )
+    return;
+  const ms = w.engine.getDeltaTime(),
+    dt = Math.min(0.12, ms / 1000);
+  moving = point(
+    stick.x + Number(held.has("KeyD")) - Number(held.has("KeyA")),
+    stick.z + Number(held.has("KeyW")) - Number(held.has("KeyS")),
+  );
+  if (queued >= 0 && g.action < 0) {
+    if (performance.now() < expires) cast(queued, dir);
+    queued = -1;
+  }
+  if (attack && g.action < 0 && !g.cd[0]) cast(0, dir);
+  if (frames >= 4 && !count)
+    for (let left = dt; left > 0; left -= 1 / 60)
+      g.tick(Math.min(left, 1 / 60), moving);
+  for (const f of g.fx.splice(0)) {
+    w.effect(f);
+    play(f.id);
+    if (f.id === 7) say("誓印提升　Lv. " + g.data.level);
+    if (f.value) {
+      const n = document.createElement("strong");
+      n.textContent = String(f.value);
+      n.style.color = f.id === 9 ? "#ff7361" : "#ffe4ab";
+      el("#labels").append(n);
+      place(n, f.p, 1.9);
+      n.onanimationend = () => n.remove();
+    }
+  }
+  w.draw(g, dt, dist(moving, point()));
+  ui();
+  if (++frames === 4) {
+    loadMs = performance.now();
+    el("#loading").hidden = true;
+    el("#hud").hidden = false;
+    if (!writable && !count)
+      dialog("存檔保護", "原存檔無法讀取，已停用寫入並保留原資料。");
+  }
+  if (frames > 5) {
+    sample.push(ms);
+    if (sample.length > 1800) sample.shift();
+  }
+  if (!count && !params.has("fixed") && (adjust += dt) > 3) {
+    adjust = 0;
+    const current = w.engine.getHardwareScalingLevel(),
+      fps = w.engine.getFps();
+    const next = Math.max(
+      [1.45, 1.18, 1, 0.83][q],
+      Math.min(1.85, current + (fps < 27 ? 0.12 : fps > 56 ? -0.06 : 0)),
+    );
+    if (Math.abs(current - next) > 0.01) w.engine.setHardwareScalingLevel(next);
+  }
+  if (!g.hp && (dead += dt) > 1.1) {
+    dead = 0;
+    dialog(
+      "誓火未熄",
+      '<p>已保留等級、背包與裝備。</p><button id="retry">重新挑戰</button>',
+      false,
+    );
+    el("#retry").onclick = retry;
+  }
+});
