@@ -1,0 +1,7 @@
+> rift-oath@0.1.2 test
+> vitest run
+ RUN  v4.1.12 .
+ Test Files  3 passed (3)
+      Tests  26 passed (26)
+   Start at  17:53:28
+   Duration  2.30s (transform 355ms, setup 0ms, import 487ms, tests 2.70s, environment 0ms)

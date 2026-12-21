@@ -22,3 +22,7 @@ main 程式與 Pages revision.txt 為 c36999edb46adc5a79bf19f08b2b2cfa3d8cf421�
 ## M01.2 候選版 0.1.2 · 2026-12-22 台灣
 
 基準 94252d6，GitHub archive/m01.1 可恢復。沿用遊戲與試煉路徑、技能和存檔。新版世界在 src/world.ts，HUD 在 src/heraldry.ts、main.ts、style.css。素材重建見 ASSET_CREDITS.md。測試、視覺與效能限制見 [QA](docs/m01.2/QA.md)。完成 26 項測試和建置。未拿到新版本手機報告前不可聲稱已達真機目標。只推進 M01.2。
+
+### M01.2 正式入口回查
+
+2026-12-22 台灣。程式與 revision.txt 4989fa170a7f7cab730060c155ec673bf3be85ca，[Actions](https://github.com/Lucypigr/Poe-real-6.3/actions/runs/50863368902) verify、deploy 皆成功。最後一次為測試證據及日誌文件提交，不改部署。26/26，六招通關、存檔、重挑、觸控、武器與腳底、GPU 重設及回收皆通過。完整結果與限制見 [QA](docs/m01.2/QA.md)。優先收集同一 iPhone WebGPU 中畫質自適應 20 怪戰鬥報告，核對軟體渲染退步是否波及真機。Notion 尚缺專案頁，日誌增量在 docs/m01.2/NOTION.md，勿改寫其他遊戲或共用技術庫。
