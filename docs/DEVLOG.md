@@ -33,3 +33,4 @@ main 基準 da0455f，保留 Babylon.js 8.56.2、雙後端、六招、三敵一�
 - 重新執行原有 16 項加 7 項，共 23 項通過。npm run build 成功，仍有大於 500 kB 的 chunk 警告。DPR 3 模擬、WebGL 2 切 WebGPU、三輪特效回收及銷毀已檢查。
 - [量測報告與限制](m01.1/PROFILE.md)。同主機、同解析度、同數量下百怪 Draw Calls 1212 → 609。WebGL 2 平均幀 791.66 → 587.91 ms，WebGPU 720.23 → 699.21 ms。WebGL 2 的 50 怪、WebGPU 的 20 怪及前庭幀時間上升。短測為最後兩種啞光材質限光前的批次優化結果，無法推論手機表現。
 - 瀏覽器為 Linux Chromium SwiftShader。實體 iPhone、Android、硬體 GPU 與 Q3 未驗收。Notion 按本次指示不寫入，未開 M02。
+- 後製計時回歸。5cdcf63 讀不到相機泛光，修正後 WebGPU 高畫質 60 秒每幀 5 道，另加入 CI WebGL 2 高畫質斷言。23 項測試及建置再次通過。10 分鐘穩定性結果與版本範圍見量測報告。

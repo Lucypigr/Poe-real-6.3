@@ -33,6 +33,8 @@ try {
   const final = await report();
   assert.equal(final, await p.locator("#meter pre").textContent());
   assert(final.includes("已完成"));
+  if (Number(q) >= 2)
+    assert(Number(final.split("post passes ")[1]) > 0, "camera post passes missing");
   assert.equal(
     await p.evaluate(() => localStorage.getItem("rift-oath.m01")),
     "preserve-this",

@@ -33,6 +33,7 @@ jobs:
           node scripts/touch.mjs
           node scripts/mobile.mjs gl static 60 20 1
           node scripts/mobile.mjs gl battle 60 20 1
+          node scripts/mobile.mjs gl battle 60 20 2
           echo "$GITHUB_SHA" > dist/revision.txt
       - uses: actions/upload-artifact@v4
         if: always()

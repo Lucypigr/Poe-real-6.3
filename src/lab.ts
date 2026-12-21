@@ -85,13 +85,19 @@ export function lab(w: Awaited<ReturnType<typeof world>>, g: Game, c: Config) {
   map?.onBeforeBindObservable.add(() => (d = performance.now()));
   map?.onAfterUnbindObservable.add(() => (shadow += performance.now() - d));
   const watched = new WeakSet<object>();
+  // Babylon 8's DefaultRenderingPipeline attaches passes to the camera.
+  let passCount = 0;
   function passes() {
-    for (const pp of scene.postProcesses) {
+    for (const pp of scene.activeCamera?._postProcesses ?? []) {
+      if (!pp) continue;
       if (watched.has(pp)) continue;
       watched.add(pp);
       let start = 0;
       pp.onBeforeRenderObservable.add(() => (start = performance.now()));
-      pp.onAfterRenderObservable.add(() => (post += performance.now() - start));
+      pp.onAfterRenderObservable.add(() => {
+        post += performance.now() - start;
+        passCount++;
+      });
     }
   }
   passes();
@@ -148,7 +154,7 @@ export function lab(w: Awaited<ReturnType<typeof world>>, g: Game, c: Config) {
     g.trace = undefined;
   }
   function start() {
-    shadow = particles = post = animation = transparent = 0;
+    passCount = shadow = particles = post = animation = transparent = 0;
     trace.combat = trace.ai = trace.collision = 0;
     return now();
   }
@@ -181,6 +187,7 @@ export function lab(w: Awaited<ReturnType<typeof world>>, g: Game, c: Config) {
       animation,
       shadow,
       post,
+      passCount,
       particles,
       transparent,
       combat: trace.combat,
@@ -286,7 +293,7 @@ export function lab(w: Awaited<ReturnType<typeof world>>, g: Game, c: Config) {
       "Shadow " +
         (map?.getRenderWidth() ?? "off") +
         " / post passes " +
-        scene.postProcesses.length,
+        mean("passCount"),
     ].join("\n");
     if (meter.done) {
       bar.classList.add("finished");
