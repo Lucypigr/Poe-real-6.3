@@ -1,3 +1,5 @@
+import { workshop } from "./workshop";
+import { label, visible } from "./arsenal";
 import { EngineInstrumentation } from "@babylonjs/core";
 import { paths, learn, schools, families, capacity } from "./grimoire";
 import { runes, elites, hues, builds, notes, fits, unlock } from "./runes";
@@ -14,11 +16,8 @@ import {
   skills,
   restore,
   types,
-  bases,
-  mods,
   rarity,
   colors,
-  type Item,
 } from "./game";
 import { resume, play, ambience } from "./audio";
 const el = (s: string) => document.querySelector<HTMLElement>(s)!;
@@ -68,10 +67,12 @@ function say(s: string) {
   clearTimeout(timer);
   timer = window.setTimeout(() => (el("#toast").textContent = ""), 1850);
 }
+let lastSave: string | null = null;
 let writable = !count,
   data: Game["data"] | undefined;
 try {
   const raw = count ? null : localStorage.getItem(key);
+  lastSave = raw;
   if (raw && !count) data = restore(raw);
 } catch {
   writable = false;
@@ -79,7 +80,16 @@ try {
 function save() {
   if (!writable) return;
   try {
-    localStorage.setItem(key, JSON.stringify(g.data));
+    if (localStorage.getItem(key) !== lastSave) {
+      writable = false;
+      say("另一分頁已更新存檔，請重新載入");
+      return;
+    }
+    const next = JSON.stringify(g.data);
+    if (next !== lastSave) {
+      localStorage.setItem(key, next);
+      lastSave = next;
+    }
   } catch {
     writable = false;
     say("儲存失敗，請保留此分頁");
@@ -417,82 +427,14 @@ function book(slot = 1, id = g.data.bar[slot], focus = 0) {
 }
 el("#book").onclick = () => book();
 
-const description = (i: Item) =>
-  '<i class="relic" style="color:' +
-  colors[i.tier] +
-  '">' +
-  icon(i.base, true) +
-  '</i><font color="' +
-  colors[i.tier] +
-  '">' +
-  rarity[i.tier] +
-  " · " +
-  bases[i.base] +
-  "</font><span>" +
-  i.props.map(([k, v]) => mods[k] + " +" + v).join("　") +
-  "</span>";
 function bag() {
-  const d = g.data;
-  const carry = panel.open && panel.querySelector(".inventory");
-  const offsets = carry
-    ? Array.from(panel.querySelectorAll(".stock"), (e) => e.scrollTop)
-    : [0, 0];
-  const gear = d.gear
-    .map(
-      (it, i) =>
-        '<div class="item"><strong>' +
-        ["兵器", "衣甲", "足具", "指環"][i] +
-        "</strong>　" +
-        (it ? description(it) : "—") +
-        "</div>",
-    )
-    .join("");
-  const items = d.bag
-    .map(
-      (it, i) =>
-        '<button class="item" data-item="' +
-        i +
-        '">' +
-        description(it) +
-        "</button>",
-    )
-    .join("");
-  dialog(
-    "行囊 · Lv. " +
-      d.level +
-      " <small>經驗 " +
-      d.xp +
-      " / " +
-      g.need +
-      "　通關 " +
-      d.wins +
-      "</small>",
-    '<section class="inventory"><section><h3>已裝備</h3><div class="stock" tabindex="0" aria-label="已裝備">' +
-      gear +
-      "</div></section>" +
-      "<section><h3>背包 · " +
-      d.bag.length +
-      ' 件　<small>上下滑動 · 點選換裝</small></h3><div class="stock" tabindex="0" aria-label="背包物品">' +
-      (items || "<p>靠近戰利品後點選拾取</p>") +
-      "</div></section></section>",
-  );
-  panel.querySelectorAll(".stock").forEach((node, i) => {
-    node.scrollTop = offsets[i];
-  });
-  panel.querySelectorAll<HTMLButtonElement>("[data-item]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        g.equip(Number(b.dataset.item));
-        play(10);
-        bag();
-      }),
-  );
+  workshop(g, panel, dialog, () => writable);
 }
 function pickup() {
   const i = g.pickup();
   if (i) {
     play(10);
-    say("獲得　" + bases[i.base]);
+    say("獲得　" + label(i));
   }
 }
 function retry() {
@@ -755,12 +697,14 @@ function ui() {
     el("#boss").style.setProperty("--p", king.hp / 5.2 + "%");
   }
   el("sup").textContent = g.data.bag.length ? String(g.data.bag.length) : "";
-  const drop = g.loot.find((m) => dist(g.p, m) < 2.6);
+  const drop = g.nearestLoot();
   el("#take").hidden = !drop;
   if (drop) {
     el("#take").style.color = colors[drop.item.tier];
     el("#take").textContent =
-      "拾取　" + rarity[drop.item.tier] + " · " + bases[drop.item.base];
+      g.data.bag.length >= 64
+        ? "背包已滿 · 請入庫"
+        : "拾取　" + rarity[drop.item.tier] + " · " + label(drop.item);
   }
   el("#again").hidden = !g.won;
   buttons.forEach(
@@ -772,7 +716,29 @@ function ui() {
             ? g.cd[g.data.bar[i]].toFixed(1)
             : ""),
   );
-  const objects = new Set<object>([...g.mobs, ...g.loot]);
+  const objects = new Set<object>(g.mobs);
+  const occupied: { x: number; y: number }[] = [];
+  function mark(l: Game["loot"][number]) {
+    if (
+      occupied.length >= 8 ||
+      dist(l, g.p) > 10 ||
+      !visible(l.item, g.data.filter)
+    )
+      return;
+    const v = w.project(l, 1);
+    if (
+      occupied.some(
+        (p) => Math.abs(p.x - v.x) < 132 && Math.abs(p.y - v.y) < 27,
+      )
+    )
+      return;
+    occupied.push(v);
+    objects.add(l);
+  }
+  if (drop) mark(drop);
+  for (const l of g.loot) if (l.item.tier === 3) mark(l);
+  for (const l of g.loot) if (l.item.tier !== 3) mark(l);
+
   for (const [key, node] of labels)
     if (!objects.has(key)) {
       node.remove();
@@ -801,7 +767,8 @@ function ui() {
         n.style.color = hues[obj.elite];
       }
       if (loot) {
-        n.textContent = "◆ " + bases[obj.item.base];
+        n.textContent =
+          (obj.item.tier === 3 ? "✦ 傳奇 · " : "◆ ") + label(obj.item);
         n.style.color = colors[obj.item.tier];
       }
     }
@@ -885,6 +852,10 @@ w.engine.runRenderLoop(() => {
     for (let left = dt; left > 0; left -= 1 / 60)
       monitor.trial.tick(g, Math.min(left, 1 / 60));
   for (const f of g.fx.splice(0)) {
+    if (f.id === 70) {
+      if (!test) play(70);
+      continue;
+    }
     w.effect(f);
     if (!test) play(f.id);
     if (f.id === 7)

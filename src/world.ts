@@ -1,3 +1,4 @@
+import { visible } from "./arsenal";
 import { initialScale } from "./perf";
 import { lightingBudget } from "./budget";
 import { engraver, imprint } from "./engraving";
@@ -364,7 +365,8 @@ export async function world(
     idle.pause();
     idle.goToFrame(idle.from);
     root.getChildMeshes().forEach((m) => {
-      if (/Oath|Gavel|Reaper|Vestige/.test(m.name)) m.setEnabled(false);
+      if (/Oath|Gavel|Reaper|Vestige|^Left[0-9]/.test(m.name))
+        m.setEnabled(false);
       else {
         m.useVertexColors = false;
         m.material = dark;
@@ -501,7 +503,7 @@ export async function world(
       flare.setEnabled(false);
     }
     let worn = -1;
-    const adornments = parts.filter((m) => m.name.startsWith("Vestige"));
+    const adornments = parts.filter((m) => /^(Vestige|Left)\d+$/.test(m.name));
     let outfit = "";
     const equip = (base: number, gear?: Game["data"]["gear"]) => {
       const look = gear?.map((i) => i?.base).join(",") ?? "-";
@@ -509,7 +511,13 @@ export async function world(
         outfit = look;
         for (const m of adornments)
           m.setEnabled(
-            !!gear?.some((i) => i?.base === Number(m.name.slice(7))),
+            m.name.startsWith("Left")
+              ? gear?.[6]?.base === Number(m.name.slice(4))
+              : !!gear?.some(
+                  (i, j) =>
+                    (j !== 6 || (i && i.base >= 45)) &&
+                    i?.base === Number(m.name.slice(7)),
+                ),
           );
       }
       if (worn === base) return;
@@ -658,7 +666,7 @@ export async function world(
     }
   flames.blendMode = B.Constants.ALPHA_ADD;
   const shards = new Map<P, B.Mesh>();
-  const drops = new Map<P, B.Mesh>();
+
   const flash = new B.PointLight("impact", V.Zero(), scene);
   flash.intensity = 0;
   flash.range = 6;
@@ -769,6 +777,51 @@ export async function world(
   const seals = new Map<P, B.TransformNode>();
   const edgeMats = hues.map((c) => mat("菁英", c, 2));
   const relics = colors.map((c) => mat("rarity", c, 1.3));
+  // One dynamic matrix buffer per rarity plus two for the legendary beacon.
+  const beamGold = mat("金焰", "#ff9638", 1.9);
+  beamGold.alpha = 0.48;
+  const jewels = [...relics, beamGold, beamGold].map((material, k) => {
+    const mesh =
+      k === 4
+        ? B.MeshBuilder.CreateCylinder(
+            "燼柱",
+            {
+              diameterTop: 0.027,
+              diameterBottom: 0.21,
+              height: 2.2,
+              tessellation: 10,
+            },
+            scene,
+          )
+        : k === 5
+          ? B.MeshBuilder.CreateTorus(
+              "燼環",
+              { diameter: 1.1, thickness: 0.04, tessellation: 24 },
+              scene,
+            )
+          : B.MeshBuilder.CreatePolyhedron(
+              "relic",
+              { type: 1, size: 0.24 },
+              scene,
+            );
+    mesh.material = material;
+    mesh.alwaysSelectAsActiveMesh = true;
+    mesh.setEnabled(false);
+    return { mesh, used: 0, buffer: new Float32Array(0) };
+  });
+  const stamp = B.Matrix.Identity();
+  function placeLoot(k: number, l: P, h: number, a: number) {
+    const b = jewels[k];
+    if (b.used * 16 === b.buffer.length) {
+      const next = new Float32Array(Math.max(128, b.buffer.length * 2));
+      next.set(b.buffer);
+      b.buffer = next;
+      b.mesh.thinInstanceSetBuffer("matrix", next, 16, false);
+    }
+    B.Matrix.RotationYToRef(a, stamp);
+    stamp.setTranslationFromFloats(l.x, map.height(l.z) + h, l.z);
+    stamp.copyToArray(b.buffer, b.used++ * 16);
+  }
   const quiver = new Map<number, B.Mesh[]>();
   function sigils(g: Game) {
     for (const [s, b] of friends)
@@ -1820,24 +1873,20 @@ export async function world(
       arrow.position = pos(s, 1);
       arrow.rotation.y = s.cast?.id === 16 ? time * 15 : s.a;
     }
-    for (const [s, b] of drops)
-      if (!g.loot.includes(s as Game["loot"][number])) {
-        b.dispose();
-        drops.delete(s);
+    for (const batch of jewels) batch.used = 0;
+    for (const l of g.loot) {
+      if (!visible(l.item, g.data.filter)) continue;
+      placeLoot(l.item.tier, l, 0.48 + 0.09 * Math.sin(time * 3), time * 2);
+      if (l.item.tier === 3) {
+        placeLoot(4, l, 1.1, 0);
+        placeLoot(5, l, 0.06, time);
       }
-    for (const s of g.loot) {
-      if (!drops.has(s)) {
-        const b = B.MeshBuilder.CreatePolyhedron(
-          "relic",
-          { type: 1, size: 0.24 },
-          scene,
-        );
-        b.material = relics[s.item.tier];
-        drops.set(s, b);
-      }
-      const b = drops.get(s)!;
-      b.position = pos(s, 0.48 + Math.sin(time * 3) * 0.09);
-      b.rotation.y = time * 2;
+    }
+    for (const b of jewels) {
+      b.mesh.setEnabled(!!b.used);
+      if (!b.used) continue;
+      b.mesh.thinInstanceCount = b.used;
+      b.mesh.thinInstanceBufferUpdated("matrix");
     }
     scene.render();
   }

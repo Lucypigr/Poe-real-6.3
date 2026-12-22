@@ -319,6 +319,98 @@ def vestment(k):
                 shell(20,0,1.46,-.25,.052,.074,.035,c)
                 pin(20,[0,1.47,-.27],[s*.134,1.51+(i-7)*.063,-.23],.017,c,.005)
 
+# Additional pieces share the existing skin. Hand-local grip always at y=0.
+def armoury():
+    for b in range(12,61):
+        n=(b-1)%3
+        trim=[brass,steel,blood][n]
+        part('Vestige'+str(b))
+        if b<34:
+            j=12
+            blade=b<17 or 22<=b<25
+            bow=25<=b<28
+            staff=28<=b<31
+            start=-.85 if staff else -.31 if b in range(14,17) else -.205
+            stop=.21 if blade or bow else 1.04 if staff else .76
+            rings(j,[(start,0,0,.033,.033),(stop,0,0,.031,.031)],hide,10,True)
+            for h in [start,.117,.167]+[.33,.51]*(not blade and not bow):
+                shell(j,0,h,0,.05,.022,.05,trim,10,True)
+            if blade:
+                length=(.61 if b>=22 else 1.57 if b>=14 else 1.24)+n*.055
+                w=.105 if b in range(14,17) else .066
+                rings(j,[(.18,0,0,w,.029),(.32,0,0,w*1.25,.032),(length*.84,0,0,w*.63,.021),(length,0,0,.002,.002)],steel,6,True)
+                for side in [-1,1]:
+                    rings(j,[(.115,0,0,.06,.055),(.17,.13*side,0,.09,.031),(.25+n*.044,.22*side,0,.009,.007)],trim,8,True)
+                shell(j,0,.18,0,.06,.064,.063,ember,8,True)
+            elif bow:
+                for side in [-1,1]:
+                    rows=[(.12,0,.055),(.34,.12,.041),(.56,.15,.038),(.74,.08,.026),(.86,-.09,.029),(.99,-.13,.007)]
+                    rings(j,[(side*y,x,0,w,w*.65) for y,x,w in rows[::side]],trim,10,True)
+                    shell(j,.11,.35*side,0,.061,.05,.043,brass,10,True)
+                    for k in range(n+1):
+                        shell(j,.151,(.5+.046*k)*side,0,.063,.018,.04,steel,8,True)
+                rings(j,[(-.96,-.13,0,.004,.004),(.96,-.13,0,.004,.004)],bone,5,True)
+            elif b<22:
+                for side in [-1,1]:
+                    if b<19:
+                        rows=[(.4,.33,.006),(.55,.22,.137),(.7,.155,.16),(.83,.24,.104),(.96,.37,.003)]
+                        rings(j,[(y,x*side,0,w,w*.34) for y,x,w in rows],steel,10,True)
+                    else:
+                        shell(j,side*.148,.71,0,.184,.155,.126,iron,8,True)
+                        shell(j,side*.29,.71,0,.067,.169,.147,trim,8,True)
+                    for k in range(n+1):
+                        shell(j,side*(.068+.058*k),.71,0,.019,.171,.133,brass,8,True)
+                shell(j,0,.73,0,.091,.225,.114,trim,8,True)
+            else:
+                for side in [-1,1]:
+                    rings(j,[(stop-.15,0,0,.045,.045),(stop,side*.128,0,.04,.042),(stop+.164,side*.098,0,.03,.04),(stop+.23,side*.145,0,.003,.003)],brass,9,True)
+                shell(j,0,stop+.07,0,.083,.16,.072,[(.12,.95,.88),ember,(.5,.25,.94)][n],7,True)
+        elif b in (34,35,36) or 49<=b<=56:
+            for side in [-1,1]:
+                if b==34:
+                    for k in range(5):
+                        shell(9 if side==1 else 16,side*(.27+k*.049),1.51-k*.032,0,.16,.07,.22,brass if k==1 else iron)
+                elif b==35:
+                    for k in range(4):
+                        shell(24 if side==1 else 28,side*.151,.2+.053*k,-.02,.094,.027,.13,trim)
+                elif 49<=b<=52:
+                    rings(30,[(.91,0,0,.208,.154),(1,0,0,.21,.163)],hide,18)
+                    for k in range(b-47):
+                        shell(30,side*(.03+.032*k),.953,.161-k*.009,.025,.05,.026,trim)
+                else:
+                    pin(20,[side*.172,1.51,.1],[0,1.285,.21],.013,brass)
+                    shell(20,0,1.285,.217,.051,.076,.036,trim,8)
+        elif b<=40:
+            rings(18,[(1.664,0,0,.148,.169),(1.734,0,0,.144,.16)],trim,18,False,.06)
+            for k in range(b-34):
+                a=2*pi*k/(b-34)
+                pin(18,[.139*sin(a),1.7,.16*cos(a)],[.173*sin(a),1.93+.05*cos(a),.205*cos(a)],.043,trim,.003)
+        elif b<=44:
+            for j in [6,13]:
+                for k in range(b-38):
+                    shell(j,0,.018*k,0,.084,.025,.084,trim if k%2 else iron,10,True)
+        elif b<=48:
+            for scale,c,offset in [(1,trim,0),(.913,iron,.023),(.64,trim,.04),(.57,black,.053)]:
+                rings(6,[(1.44+scale*y,.9,.24+offset,w*scale,.053) for y,w in [(-.51,.01),(-.26,.277),(.217,.354),(.343,.24),(.45,.015)]],c,12)
+            shell(6,.9,1.44,.36,.112,.14,.092,brass)
+            for k in range(b-41):
+                a=2*pi*k/(b-41)
+                shell(6,.9+.211*cos(a),1.44+.24*sin(a),.31,.025,.029,.03,trim)
+        else:
+            j=6
+            shell(j,0,.19,0,.121,.186,.117,[(.29,.9,.68),ember,(.245,.4,.94)][n],10,True)
+            for k in range(b-53):
+                a=2*pi*k/(b-53)
+                rings(j,[(-.12,0,0,.04,.042),(.17,.14*cos(a),.14*sin(a),.028,.022),(.39,.072*cos(a),.072*sin(a),.004,.004)],brass,7,True)
+    for b in [0,1,12,13,17,18,22,23,24,31,32,33]:
+        part("Left"+str(b))
+        source=parts[['Oath','Gavel'][b] if b<2 else 'Vestige'+str(b)]
+        for v,c in zip(source[0],source[2]):
+            vertices.append((bind[idx[6]]@np.linalg.inv(bind[idx[12]])@np.append(v,1.))[:3])
+            weights.append([idx[6],0,0,0])
+            colors.append(c)
+        faces.extend(source[1])
+
 def export(name):
     doc.update(meshes=[],materials=[dict(name='Chased iron',pbrMetallicRoughness=dict(metallicFactor=.35,roughnessFactor=.414),doubleSided=False)],scenes=[dict(nodes=[0])],scene=0)
     for label,(points,faces,colors,joints) in parts.items():
@@ -354,7 +446,7 @@ for kind,name in enumerate(['Husk','Shade','Cantor','Vesper','Votary']):
     doc,raw=copy.deepcopy(base),binary.copy()
     suit(kind)
     vestment(10 if kind==4 else kind)
-    if kind==4:gestures()
+    if kind==4:gestures();armoury()
     export(name)
 
 # Bake the three skinned distances into the same GLB, retaining hand and mantle weights.

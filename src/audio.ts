@@ -6,6 +6,12 @@ export function resume() {
 }
 export function play(id: number) {
   if (!ctx) return;
+  if (id === 70) {
+    [440, 659, 880, 1109].forEach((v, i) =>
+      chime(v, v * 0.99, 0.055, 0.75, i * 0.095),
+    );
+    return;
+  }
   if (id === 8) {
     if (ctx.currentTime < impact) return;
     impact = ctx.currentTime + 0.055;

@@ -1,3 +1,21 @@
+import {
+  bases,
+  mods,
+  blank,
+  migrate,
+  validItem,
+  slot,
+  wear,
+  drop,
+  reward,
+  visible,
+  innate,
+  typesOf,
+  dual,
+  need as needLevel,
+  type Item,
+} from "./arsenal";
+export { bases, mods, type Item } from "./arsenal";
 import { pages, capacity, learn } from "./grimoire";
 import { tags, runes, elements, fits, unlock } from "./runes";
 export type P = { x: number; z: number };
@@ -22,50 +40,14 @@ export const skills = [
   ["幽魂召喚", "Spellcast_Long", 28, 6, 0.53, 28, 9],
   ...pages.map((p) => p.slice(0, 7)),
 ] as [string, string, number, number, number, number, number][];
-export const bases = [
-  "夜誓劍",
-  "斷罪斧",
-  "燼鐮",
-  "殉道甲",
-  "灰羽衣",
-  "墓衛鎧",
-  "荒途靴",
-  "輕羽靴",
-  "夜行靴",
-  "殘月戒",
-  "燭骨戒",
-  "血珀戒",
-];
-export const mods = [
-  "威力",
-  "生命",
-  "靈力",
-  "護甲",
-  "迅捷",
-  "回靈",
-  "再生",
-  "暴率",
-  "暴傷",
-  "吸血",
-  "斬擊",
-  "焚葬",
-  "霜槍",
-  "連鎖",
-  "旋風",
-  "突進",
-  "冷卻",
-  "節能",
-  "歷練",
-  "處決",
-];
 export const rarity = ["凡品", "魔印", "稀有", "傳奇"],
   colors = ["#d9d5c9", "#71caff", "#ffcf63", "#ff8645"];
-export type Item = { base: number; tier: number; props: number[][] };
+// Preserve the M03 seeded fixture generator for historical benchmark replay.
 export function roll(rng = Math.random, boss = false): Item {
   const base = Math.floor(rng() * 12),
     v = rng(),
     tier = boss ? 3 : v < 0.38 ? 0 : v < 0.74 ? 1 : v < 0.96 ? 2 : 3;
-  const pool = mods.map((_, i) => i);
+  const pool = mods.slice(0, 20).map((_, i) => i);
   const props = [
     [[0, 1, 4, 2][Math.floor(base / 3)], 4 + (base % 3) * 2 + tier * 2],
   ];
@@ -99,6 +81,7 @@ export const spawn = (kind: number, x: number, z: number, elite = -1) => ({
   home: point(x, z),
   state: "巡邏",
   alert: false,
+  wounded: false,
   retreat: 0,
   freeze: 0,
   broken: 0,
@@ -124,25 +107,17 @@ export const fresh = () => ({
   profiles: Array<{ bar: number[]; sockets: number[][] } | null>(3).fill(null),
   bar: [0, 1, 2, 3, 4, 5],
   sockets: skills.map(() => [] as number[]),
+  ...blank(),
   version: 1,
   level: 1,
   xp: 0,
   bag: [] as Item[],
-  gear: Array<Item | null>(4).fill(null),
+  gear: Array<Item | null>(9).fill(null),
   wins: 0,
 });
 export function restore(raw: string) {
   const d = JSON.parse(raw);
   const valid = (v: number, n = 1e6) => Number.isInteger(v) && v >= 0 && v < n;
-  const item = (i: Item) =>
-    i &&
-    valid(i.base, 12) &&
-    valid(i.tier, 4) &&
-    Array.isArray(i.props) &&
-    i.props.length === i.tier + 1 &&
-    i.props.every(
-      (p) => Array.isArray(p) && valid(p[0], 20) && valid(p[1], 30),
-    );
   if (
     d?.version !== 1 ||
     !valid(d.level) ||
@@ -150,12 +125,15 @@ export function restore(raw: string) {
     !valid(d.xp) ||
     !valid(d.wins) ||
     !Array.isArray(d.bag) ||
-    !d.bag.every(item) ||
+    !d.bag.every(validItem) ||
     !Array.isArray(d.gear) ||
-    d.gear.length !== 4 ||
+    ![4, 9].includes(d.gear.length) ||
     !d.gear.every(
       (i: Item | null, k: number) =>
-        i === null || (item(i) && Math.floor(i.base / 3) === k),
+        i === null ||
+        (validItem(i) &&
+          (slot(i.base) === k || (k === 6 && dual(i.base))) &&
+          (!i.level || i.unique != null || needLevel(i.base) <= d.level)),
     )
   )
     throw Error("存檔格式不支援");
@@ -190,6 +168,7 @@ export function restore(raw: string) {
     d.profiles.some((x: typeof d) => x !== null && invalid(x))
   )
     throw Error("符文存檔異常");
+  migrate(d);
   return d as ReturnType<typeof fresh>;
 }
 type Cast = {
@@ -339,11 +318,16 @@ export class Game {
     this.save();
     return true;
   }
+  get weapon() {
+    const main = this.data.gear[0];
+    return main?.level ? typesOf[main.base] : -1;
+  }
   spec(id: number): Cast {
     const rs = this.data.sockets[id],
       has = (r: number) => rs.includes(r),
       fast =
         (has(6) ? 0.75 : 1) /
+        (1 + this.stats[tags[id].includes("attack") ? 40 : 41] / 100) /
         (this.oath > this.clock
           ? tags[id].includes("attack")
             ? 1.35
@@ -352,16 +336,27 @@ export class Game {
       cost =
         (skills[id][2] + rs.length * 2) *
         Math.max(0.5, 1 - this.stats[17] / 100) *
-        (has(42) ? 0.55 : 1),
+        (has(42) ? 0.55 : 1) *
+        (this.weapon === 8 && tags[id].includes("spell") ? 0.88 : 1),
       s = skills[id];
     return {
       id,
       rs,
       root: { id: 0, budget: 2048, hits: 0, repeat: false },
       blood:
-        (has(43) ? cost : 0) + (id === 35 ? Math.ceil(this.max * 0.15) : 0),
-      area: (has(4) ? 1.35 : 1) * (has(5) ? 0.75 : 1),
+        ((has(43) ? cost : 0) + (id === 35 ? Math.ceil(this.max * 0.15) : 0)) *
+        Math.max(0.5, 1 - this.stats[95] / 100),
+      area:
+        (this.weapon === 2 && [4, 13].includes(id)
+          ? 1.2
+          : this.weapon === 7 && tags[id].includes("spell")
+            ? 1.12
+            : 1) *
+        (1 + this.stats[53] / 100) *
+        (has(4) ? 1.35 : 1) *
+        (has(5) ? 0.75 : 1),
       power:
+        (this.weapon === 3 && tags[id].includes("charge") ? 1.18 : 1) *
         (this.oath > this.clock ? 1.5 : 1) *
         (has(18) ? 1.4 : 1) *
         (has(22) ? 1.75 : 1) *
@@ -370,9 +365,13 @@ export class Game {
         (has(42) ? 0.85 : 1) *
         (has(5) ? 1.5 : 1) *
         (has(0) ? 0.78 : 1),
-      time: has(7) ? 1.5 : 1,
+      time: (has(7) ? 1.5 : 1) * (1 + this.stats[68] / 100),
       wind:
-        s[4] * fast * (has(18) ? 1.25 : 1) * (has(22) ? 1.5 : 1) +
+        s[4] *
+          fast *
+          (id === 15 && this.weapon === 0 ? 0.85 : 1) *
+          (has(18) ? 1.25 : 1) *
+          (has(22) ? 1.5 : 1) +
         (has(34) ? 0.4 : 0),
       price: has(43) ? 0 : cost,
       cool: s[3] * fast * Math.max(0.5, 1 - this.stats[16] / 100),
@@ -393,12 +392,26 @@ export class Game {
     ].map(([k, x, z], i) => spawn(k, x, z, elite && i < 6 ? i : -1));
     return true;
   }
+  uniques = new Set<number>();
+  private combo = 0;
+  private streak = 0;
+  private charged = false;
+  private shocked = new WeakMap<Enemy, number>();
+  private ward(v: number) {
+    this.shield = Math.min(
+      this.max * 0.5,
+      this.shield + v * (1 + this.stats[86] / 100),
+    );
+  }
   stats = mods.map(() => 0);
   get max() {
-    return 120 + this.data.level * 20 + this.stats[1] * 3;
+    return Math.round(
+      (120 + this.data.level * 20 + this.stats[1] * 3) *
+        (1 + this.stats[94] / 100),
+    );
   }
   get mana() {
-    return 100 + this.stats[2] * 2;
+    return Math.round((100 + this.stats[2] * 2) * (1 + this.stats[93] / 100));
   }
   get need() {
     return 60 + 20 * this.data.level;
@@ -429,27 +442,58 @@ export class Game {
   }
   recalc() {
     this.stats.fill(0);
+    this.uniques.clear();
     for (const i of this.data.gear)
-      if (i) for (const [k, v] of i.props) this.stats[k] += v;
+      if (i) {
+        for (const [k, v] of i.props) this.stats[k] += v;
+        if (i.level) {
+          const [k, v] = innate(i.base);
+          this.stats[k] += v;
+        }
+        if (i.unique != null) this.uniques.add(i.unique);
+      }
+    if (this.data.gear[6] && dual(this.data.gear[6]!.base)) this.stats[40] += 6;
+    this.combo = this.streak = 0;
+    this.charged = false;
+    this.shield = Math.min(this.shield, this.max * 0.5);
     this.hp = Math.min(this.max, this.hp);
     this.mp = Math.min(this.mana, this.mp);
   }
-  equip(i: number) {
-    const b = this.data.bag,
-      it = b[i];
-    if (!it) return;
-    const slot = Math.floor(it.base / 3),
-      old = this.data.gear[slot];
-    this.data.gear[slot] = it;
-    b.splice(i, 1);
-    if (old) b.push(old);
+  equip(i: number, left = false) {
+    if (!wear(this.data, i, left)) return false;
     this.recalc();
     this.save();
+    return true;
+  }
+  unwear(k: number) {
+    const d = this.data,
+      it = d.gear[k];
+    if (
+      !it ||
+      d.bag.length >= 64 ||
+      (k === 0 && d.gear[6] && dual(d.gear[6].base))
+    )
+      return false;
+    d.gear[k] = null;
+    d.bag.push(it);
+    this.recalc();
+    this.save();
+    return true;
+  }
+  nearestLoot() {
+    let found;
+    for (const l of this.loot)
+      if (dist(l, this.p) < 2.6 && visible(l.item, this.data.filter)) {
+        if (l.item.tier === 3) return l;
+        found ??= l;
+      }
+    return found;
   }
   pickup() {
-    const i = this.loot.findIndex((l) => dist(l, this.p) < 2.6);
-    if (i < 0) return;
-    const item = this.loot.splice(i, 1)[0].item;
+    if (this.data.bag.length >= 64) return;
+    const l = this.nearestLoot();
+    if (!l) return;
+    const item = this.loot.splice(this.loot.indexOf(l), 1)[0].item;
     this.data.bag.push(item);
     this.save();
     return item;
@@ -510,6 +554,11 @@ export class Game {
       ),
     );
     this.hp -= spec.blood;
+    if (spec.blood && this.uniques.has(14)) this.ward(spec.blood);
+    if (this.charged && this.uniques.has(3) && tags[id].includes("attack")) {
+      spec.power *= 1.6;
+      this.charged = false;
+    }
     spec.root.id = ++this.seq;
     if (spec.rs.includes(33)) this.thorns = { c: spec, end: this.clock + 4 };
     this.mp -= price;
@@ -610,10 +659,8 @@ export class Game {
             k === 24
               ? 0.55
               : k === 25
-                ? 0.12 * d.stacks
-                : dist(d, m) > 0.1
-                  ? 0.36
-                  : 0.18,
+                ? 0.12 * d.stacks * (1 + this.stats[60] / 100)
+                : (dist(d, m) > 0.1 ? 0.36 : 0.18) * (1 + this.stats[61] / 100),
             m,
             true,
           );
@@ -633,7 +680,13 @@ export class Game {
     const { at, c } = this.mine;
     this.mine = undefined;
     this.emit(55, at, at, 3 * c.area);
+    const echo = this.near(at, 4 * c.area)[0];
     this.burst(c, at, 3 * c.area);
+    if (echo && this.uniques.has(20))
+      this.later(0.24, () => {
+        this.emit(55, echo, echo, 2);
+        this.burst(c, echo, 2, 0.65, true);
+      });
   }
   private summon(c: Cast) {
     const k = c.id,
@@ -655,11 +708,14 @@ export class Game {
         moving: false,
         a: this.a,
         cast: c,
-        hp: (k === 29 ? 280 : 60) + this.data.level * 5,
+        hp:
+          ((k === 29 ? 280 : 60) + this.data.level * 5) *
+          (1 + this.stats[71] / 100),
         left:
           (k === 29 ? 12 : k === 28 || k === 30 ? 10 : 9) *
           c.time *
-          (has(37) ? 0.75 : 1),
+          (has(37) ? 0.75 : 1) *
+          (1 + this.stats[73] / 100),
         cd: 0,
         strike: 0,
       });
@@ -708,6 +764,7 @@ export class Game {
         break;
       case 15:
         repeat(3, 0.21, (i) => {
+          if (i === 2 && this.uniques.has(3)) this.charged = true;
           this.emit(i === 2 ? 4 : 0, p, p, a);
           for (const m of this.near(p, 3 * area))
             if (Math.cos(a - angle(p, m)) > 0)
@@ -809,21 +866,28 @@ export class Game {
         break;
       case 32:
         this.move(p, a, 3);
-        this.immune = 0.65 * (c.rs.includes(47) ? 1.6 : 1);
+        this.immune =
+          0.65 * (1 + this.stats[98] / 100) * (c.rs.includes(47) ? 1.6 : 1);
         this.emit(5, old, p);
         this.burst(c, old, 2);
         break;
       case 33:
-        this.mine = { at: q, c, end: this.clock + 5 };
+        this.mine = {
+          at: q,
+          c,
+          end: this.clock + (this.uniques.has(21) ? 1 : 5),
+        };
         break;
       case 34:
         this.guard = {
           c,
-          end: this.clock + 1.6 * (c.rs.includes(47) ? 1.6 : 1),
+          end:
+            this.clock +
+            1.6 * (1 + this.stats[99] / 100) * (c.rs.includes(47) ? 1.6 : 1),
         };
         break;
       case 35:
-        this.oath = this.clock + 4 * time;
+        this.oath = this.clock + 4 * time * (1 + this.stats[97] / 100);
         break;
     }
   }
@@ -837,9 +901,15 @@ export class Game {
       cast: c,
       back: false,
       travel: 0,
-      left: parent ? 6 : skills[c.id][6] * (c.rs.includes(15) ? 1.5 : 1),
+      left: parent
+        ? 6
+        : skills[c.id][6] *
+          (1 + this.stats[52] / 100) *
+          (c.rs.includes(15) ? 1.5 : 1),
       limit:
-        (c.id === 16 ? 6 : c.id === 7 ? 4 : 1) + (c.rs.includes(1) ? 3 : 0),
+        (c.id === 16 ? 6 : c.id === 7 ? 4 : 1) +
+        (c.rs.includes(1) ? 3 : 0) +
+        Number(!parent && this.weapon === 6),
       fork: !!parent,
       used: new Set(parent ? [parent] : []),
     });
@@ -863,7 +933,9 @@ export class Game {
       }
       for (
         let d = Math.min(
-          dt * (c.rs.includes(14) ? 25.6 : c.id === 17 ? 22 : 16),
+          dt *
+            (1 + this.stats[51] / 100) *
+            (c.rs.includes(14) ? 25.6 : c.id === 17 ? 22 : 16),
           s.left,
         );
         d > 0 && s.left > 0;
@@ -893,7 +965,13 @@ export class Game {
           if (s.used.has(m)) continue;
           s.used.add(m);
           this.emit(c.id === 2 || c.id === 22 ? 2 : 18, s, m, s.a);
-          this.damage(m, c, s.fork ? 0.6 : 1, step(s, s.a, -1));
+          this.damage(
+            m,
+            c,
+            (s.fork ? 0.6 * (1 + this.stats[54] / 100) : 1) *
+              (s.back ? 1 + this.stats[55] / 100 : 1),
+            step(s, s.a, -1),
+          );
           if (c.id === 18)
             this.later(0.55, () => {
               if (m.hp > 0) {
@@ -909,7 +987,12 @@ export class Game {
               (c.id === 22 ? 0.35 : 0) + (c.rs.includes(16) ? 0.3 : 0),
               true,
             );
-          if (!s.fork && !s.back && s.used.size === 1 && c.rs.includes(2))
+          if (
+            !s.fork &&
+            !s.back &&
+            s.used.size === 1 &&
+            (c.rs.includes(2) || (this.uniques.has(4) && this.ready(104, 0.2)))
+          )
             for (const off of [-0.48, 0.48]) this.launch(c, s, s.a + off, m);
           if (--s.limit <= 0) {
             s.left = 0;
@@ -917,7 +1000,11 @@ export class Game {
           }
         }
       }
-      if (s.left <= 0 && !s.back && (c.id === 16 || c.rs.includes(12))) {
+      if (
+        s.left <= 0 &&
+        !s.back &&
+        (c.id === 16 || c.rs.includes(12) || (!s.fork && this.uniques.has(5)))
+      ) {
         s.back = true;
         s.left = 24;
         s.used.clear();
@@ -940,7 +1027,7 @@ export class Game {
               f.radius,
             );
           for (const m of this.near(f, f.radius)) {
-            if (c.id === 22) m.slow = 2;
+            if (c.id === 22) m.slow = 2 * (1 + this.stats[63] / 100);
             this.damage(
               m,
               c,
@@ -981,6 +1068,10 @@ export class Game {
       const c = s.cast,
         k = c.id;
       if (s.left <= 0 || s.hp <= 0) {
+        if (this.uniques.has(17) && this.ready(117, 0.2)) {
+          this.emit(55, s, s, 2);
+          this.burst(c, s, 2, 0.75, true);
+        }
         if (c.rs.includes(39)) {
           this.emit(55, s, s, 2.6);
           this.burst(c, s, 2.6, 1.5, true);
@@ -1008,10 +1099,18 @@ export class Game {
         this.move(s, s.a, dt * (k === 31 ? 11 : k === 29 ? 3.8 : 6));
       else if (enemy && s.cd <= 0) {
         s.cd =
-          (k === 29 ? 1.7 : k === 31 ? 0.43 : k === 30 ? 1 : 0.8) *
-          (c.rs.includes(37) ? 0.6 : 1);
+          ((k === 29 ? 1.7 : k === 31 ? 0.43 : k === 30 ? 1 : 0.8) *
+            (c.rs.includes(37) ? 0.6 : 1)) /
+          (1 + this.stats[72] / 100);
         s.strike = 0.31;
         if (k === 29) {
+          if (this.uniques.has(18) && this.ready(118, 2)) {
+            const at = { x: enemy.x, z: enemy.z };
+            this.later(0.25, () => {
+              this.emit(17, at, at, 3.6);
+              this.burst(c, at, 3.6, 0.65, true);
+            });
+          }
           this.emit(17, enemy, enemy, 2.4 * c.area);
           for (const m of this.near(enemy, 2.4 * c.area))
             this.damage(m, c, 1, s);
@@ -1031,7 +1130,7 @@ export class Game {
       if (b.tick <= 1e-7) {
         b.tick += 1;
         this.emit(24, m);
-        this.damage(m, b.cast, 0.25, this.p, true);
+        this.damage(m, b.cast, 0.25 * (1 + this.stats[62] / 100), this.p, true);
       }
       if (b.left <= 1e-7) m.burn = null;
     }
@@ -1054,10 +1153,39 @@ export class Game {
       this.immune = 0.25;
       this.emit(4, this.p);
       this.burst(c, this.p, 4 * c.area);
+      if (this.uniques.has(22)) this.burst(c, this.p, 4 * c.area, 0.7, true);
       if (c.rs.includes(32)) this.burst(c, this.p, 4 * c.area, 0.8, true);
       return;
     }
-    const resist = this.stats[3] / (50 + this.stats[3]),
+    if (this.stats[80] && this.random() < Math.min(0.4, this.stats[80] / 100)) {
+      this.emit(4, this.p);
+      this.immune = 0.25;
+      if (this.uniques.has(22) && this.ready(122, 0.6)) {
+        const c = this.spec(34);
+        c.root.id = ++this.seq;
+        this.burst(c, this.p, 3, 0.6, true);
+      }
+      return;
+    }
+    const defense = this.stats,
+      channel =
+        m.elite === 2
+          ? 82
+          : m.elite === 3
+            ? 83
+            : m.elite === 4
+              ? 84
+              : m.kind === 6
+                ? 85
+                : 81;
+    const resist = Math.min(
+        0.85,
+        defense[3] / (50 + defense[3]) +
+          (defense[channel] +
+            (this.hp < this.max * 0.35 ? defense[87] : 0) +
+            (dist(m, this.p) < 3 ? defense[89] : 0)) /
+            100,
+      ),
       incoming = Math.ceil(power * (1 - resist));
     let v = incoming;
     const pet = this.spirits.find(
@@ -1069,7 +1197,13 @@ export class Game {
     if (pet) {
       const share = Math.min(
         pet.hp,
-        Math.ceil(v * (pet.cast.rs.includes(38) ? 0.5 : 0.25)),
+        Math.ceil(
+          v *
+            (pet.cast.rs.includes(38) ||
+            (this.uniques.has(19) && pet.cast.id === 29)
+              ? 0.5
+              : 0.25),
+        ),
       );
       v -= share;
       pet.hp -= share;
@@ -1124,8 +1258,66 @@ export class Game {
     if (has(29)) factor *= 1 + Math.min(5, ailments) * 0.12;
     if (has(21) && m.hp < types[m.kind][1] * 0.3) factor *= 1.6;
     if (!proc && has(23)) factor *= 1 + 0.08 * Math.min(5, c.root.hits++);
-    if (!proc && (id === 12 || id === 27 || has(20))) m.broken = this.clock + 4;
-    const critical = this.random() < 0.06 + s[7] / 100 + (has(19) ? 0.24 : 0);
+    if (
+      !proc &&
+      (id === 12 || id === 27 || (this.weapon === 4 && id === 6) || has(20))
+    )
+      m.broken = this.clock + 4;
+    const tag = tags[id],
+      pet = tag.includes("minion"),
+      shot = tag.includes("shot"),
+      melee = tag.includes("melee"),
+      magic = !tag.includes("attack") && !pet,
+      low = m.hp < types[m.kind][1] * 0.3,
+      first = !m.wounded;
+    const crit =
+      s[7] +
+      (melee ? s[42] : 0) +
+      (magic ? s[43] : 0) +
+      (shot ? s[44] : 0) +
+      (pet ? s[45] : 0) +
+      (low ? s[46] : 0);
+    const critical =
+      this.random() < Math.min(0.95, 0.06 + crit / 100 + (has(19) ? 0.24 : 0));
+    const elementBonus =
+      element === "物理"
+        ? s[20]
+        : element === "火"
+          ? s[30]
+          : element === "冰"
+            ? s[31]
+            : element === "雷"
+              ? s[32]
+              : s[33];
+    const bonus =
+      elementBonus +
+      (melee ? s[21] : 0) +
+      ([6, 12].includes(id) ? s[22] : 0) +
+      (id === 15 ? s[23] : 0) +
+      (m.broken > this.clock ? s[24] : 0) +
+      (dist(m, this.p) < 3 ? s[25] : s[26]) +
+      (this.hp === this.max ? s[27] : 0) +
+      (this.hp < this.max * 0.4 ? s[28] : 0) +
+      (magic ? s[34] : 0) +
+      (["火", "冰", "雷"].includes(element) ? s[35] : 0) +
+      (tag.includes("chain") ? s[36] : 0) +
+      (id === 20 ? s[37] : 0) +
+      (element === "冰" && m.slow > 0 ? s[38] : 0) +
+      ([9, 23].includes(id) ? s[39] : 0) +
+      (shot ? s[50] : 0) +
+      (id === 17 ? s[56] : 0) +
+      (id === 8 ? s[57] : 0) +
+      (id === 19 ? s[58] : 0) +
+      (id === 7 ? s[59] : 0) +
+      (m.burn ? s[65] : 0) +
+      (ailments ? s[66] : 0) +
+      (id === 24 ? s[67] : 0) +
+      (pet ? s[70] + (id === 11 ? s[78] : (s[74 + id - 28] ?? 0)) : 0) +
+      (this.spirits.length ? s[79] : 0) +
+      (id === 34 ? s[88] : 0) +
+      (id === 33 ? s[96] : 0);
+    factor *= 1 + Math.min(300, bonus) / 100;
+    if (melee && this.weapon === 1 && low) factor *= 1.18;
     const resist =
       (m.kind === 7
         ? Math.cos(m.a - angle(m, source)) > 0.42
@@ -1136,24 +1328,38 @@ export class Game {
           : 0) +
       (m.elite === 1 ? 0.18 : 0) -
       (m.broken > this.clock ? 0.2 : 0) -
-      (has(28) && m.kind === 4 ? 0.2 : 0);
+      (has(28) && m.kind === 4 ? 0.2 : 0) -
+      (element === "物理" ? Math.min(0.35, s[29] / 100) : 0);
     const v = Math.max(
       1,
       Math.round(
         (skills[id][5] + s[0] * (has(41) ? 2 : 1) + this.data.level * 2) *
           (id < 6 ? 1 + s[10 + id] / 50 : 1) *
-          (critical ? 1.5 + s[8] / 50 : 1) *
+          (critical ? 1.5 + s[8] / 50 + (first ? s[47] / 100 : 0) : 1) *
           (m.hp < types[m.kind][1] * 0.3 ? 1 + s[19] / 50 : 1) *
           factor *
           c.power *
           (1 - resist),
       ),
     );
+    m.wounded = true;
     m.hp -= v;
     const brand = this.brands.get(m);
     if (brand) brand.total += v;
-    if (id === 25 && !proc) this.hp = Math.min(this.max, this.hp + 0.25 * v);
-    if (has(44)) this.shield = Math.min(this.max * 0.3, this.shield + v * 0.1);
+    if (id === 25 && !proc)
+      this.hp = Math.min(this.max, this.hp + 0.25 * v * (1 + s[69] / 100));
+    if (has(44)) this.ward(v * 0.1);
+    if (!proc && critical) {
+      this.mp = Math.min(
+        this.mana,
+        this.mp + s[48] + (melee && this.weapon === 5 ? 4 : 0),
+      );
+      if (s[49]) this.ward(s[49]);
+    }
+    if (id === 34 && this.uniques.has(23) && this.ready(123, 0.4))
+      this.ward(12);
+    if (this.uniques.has(15) && (s[9] || id === 25 || has(10)))
+      this.ward(v * 0.035);
     if (has(45) && critical && this.ready(45, 0.4))
       this.cd[id] = Math.max(0, this.cd[id] - 0.5);
     const lethal = m.hp <= 0;
@@ -1179,6 +1385,40 @@ export class Game {
       proc,
     });
     if (!proc) {
+      const u = this.uniques;
+      if (u.has(2)) {
+        this.streak = critical ? this.streak + 1 : 0;
+        if (this.streak >= 3) {
+          this.streak = 0;
+          this.damage(m, c, 0.7, m, true);
+        }
+      }
+      if (u.has(12)) this.dot(m, c, 25);
+      if (tag.includes("chain")) {
+        if (u.has(6)) {
+          const target = this.near(m, 4).find((n) => n !== m);
+          if ((this.shocked.get(m) ?? 0) > this.clock)
+            this.damage(m, c, 0.45, m, true);
+          this.shocked.set(m, this.clock + 2);
+          if (target && this.ready(106, 0.4)) {
+            this.emit(3, m, target);
+            this.damage(target, c, 0.4, m, true);
+          }
+        }
+        if (u.has(7) && ++this.combo % 3 === 0 && this.ready(107, 0.25)) {
+          this.emit(55, m, m, 2);
+          this.burst(c, m, 2, 0.5, true);
+        }
+      }
+      if (u.has(16) && !pet && this.ready(116, 0.65)) {
+        const ally = this.spirits.find(
+          (x) => x.cast.id === 28 || x.cast.id === 11,
+        );
+        if (ally) {
+          this.emit(23, ally, m);
+          this.damage(m, ally.cast, 0.55, ally, true);
+        }
+      }
       if (!tags[id].includes("minion")) {
         this.prey = m;
         for (const pet of this.spirits)
@@ -1211,10 +1451,12 @@ export class Game {
         });
       }
       if (element === "冰") {
-        const shatter = m.slow > 0 && rs.includes(9);
-        m.slow = 2;
+        const shatter =
+          (m.slow > 0 || m.freeze > 0) && (rs.includes(9) || u.has(8));
+        m.slow = 2 * (1 + s[63] / 100) * (u.has(9) ? 1.5 : 1);
+        if (u.has(9) && this.ready(109, 0.6)) this.ward(6);
         if (id === 10 && ++m.frost >= 3) {
-          m.freeze = m.kind === 3 ? 0.18 : 0.8;
+          m.freeze = (m.kind === 3 ? 0.18 : 0.8) * (1 + s[64] / 100);
           m.frost = 0;
         }
         if (shatter) {
@@ -1223,10 +1465,32 @@ export class Game {
             if (n !== m) this.damage(n, c, 0.45, m, true);
         }
       }
-      if (rs.includes(8))
+      if (rs.includes(8) || (u.has(10) && element === "火")) {
         m.burn = { cast: c, left: 3, tick: m.burn?.tick ?? 1 };
+        if (u.has(10) && this.ready(110, 1))
+          for (const n of this.near(m, 3)
+            .filter((n) => n !== m)
+            .slice(0, 2))
+            n.burn = { ...m.burn };
+      }
     }
     if (!lethal) return;
+    if (this.uniques.has(11) && m.burn && this.ready(111, 0.3)) {
+      this.emit(1, m);
+      this.burst(c, m, 2, 0.4, true);
+    }
+    if (
+      this.uniques.has(13) &&
+      this.dots.get(m)?.has(25) &&
+      this.ready(113, 0.6) &&
+      c.root.budget > 0
+    ) {
+      c.root.budget--;
+      for (const n of this.near(m, 3)
+        .filter((n) => n !== m)
+        .slice(0, 2))
+        this.dot(n, c, 25, 2);
+    }
     if (has(46)) {
       this.hp = Math.min(this.max, this.hp + 8);
       this.mp = Math.min(this.mana, this.mp + 6);
@@ -1242,13 +1506,29 @@ export class Game {
       this.burst(c, m, 2.5, 0.4, true);
     }
     m.state = "死亡";
-    this.mobs.splice(this.mobs.indexOf(m), 1);
+    const index = this.mobs.indexOf(m);
+    if (index < 0) return;
+    this.mobs.splice(index, 1);
     if (rs.includes(10)) this.hp = Math.min(this.max, this.hp + 3);
     if (m.child) return;
     this.loot.push({
       ...point(m.x, m.z),
-      item: roll(this.random, m.kind === 3),
+      item: drop(this.random, this.data.level, m.kind, m.elite),
     });
+    if (m.elite >= 0)
+      this.loot.push({
+        ...point(m.x + 0.55, m.z),
+        item: drop(this.random, this.data.level, m.kind, m.elite),
+      });
+    if (
+      this.loot.at(-1)?.item.tier === 3 ||
+      (m.elite >= 0 && this.loot.at(-2)?.item.tier === 3)
+    )
+      this.emit(70, m);
+    reward(this.data, m.kind, m.elite, this.random);
+    this.mp = Math.min(this.mana, this.mp + s[90]);
+    this.hp = Math.min(this.max, this.hp + s[91]);
+    if (s[92]) this.ward(s[92]);
     this.data.xp += Math.round((m.kind === 3 ? 150 : 35) * (1 + s[18] / 100));
     while (this.data.xp >= this.need) {
       this.data.xp -= this.need;
@@ -1265,6 +1545,16 @@ export class Game {
   private impact(id: number) {
     const c = this.current,
       area = c.area;
+    if (id === 6 || id === 12) {
+      if (this.uniques.has(0)) {
+        const at = step(this.p, this.a, 4.5);
+        this.later(0.16, () => {
+          this.emit(17, at, at, 2.6 * area);
+          this.burst(c, at, 2.6 * area, 0.5, true);
+        });
+      }
+      if (this.uniques.has(1)) this.immune = Math.max(this.immune, 0.35);
+    }
     if (id >= 12) return this.special(c);
     if (id >= 6) this.emit(id + 5, this.p, this.aim, this.a);
     if (id === 6) {

@@ -1,3 +1,4 @@
+import { crest } from "./insignia";
 // The oath seal surrounds six cut-metal pictograms. Coordinates use a 32-unit die.
 const dies = [
   "M3 29 12 16 10 12 14 13 26 2 29 3 28 8 17 18 19 23 14 20 6 30Z M14 17 27 5 M4 21Q8 7 21 4L14 4Q5 7 4 21",
@@ -60,4 +61,6 @@ const relics = [
 ];
 let sequence = 0;
 export const icon = (i: number, item = false, uid = ++sequence) =>
-  `<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="${item ? "r" : "s"}${uid}" x2=".3" y2="1"><stop stop-color="#fffbe1"/><stop offset=".45" stop-color="currentColor"/><stop offset="1" stop-color="#130f1b"/></linearGradient></defs><path fill="none" stroke="#08070b" stroke-width="2.8" transform="translate(0 .9)" d="${(item ? relics : dies)[i]}"/><path fill="url(#${item ? "r" : "s"}${uid})" stroke-width="1.05" fill-rule="evenodd" d="${(item ? relics : dies)[i]}"/></svg>`;
+  item && i >= 12
+    ? crest({ base: i, props: [], tier: 0 })
+    : `<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="${item ? "r" : "s"}${uid}" x2=".3" y2="1"><stop stop-color="#fffbe1"/><stop offset=".45" stop-color="currentColor"/><stop offset="1" stop-color="#130f1b"/></linearGradient></defs><path fill="none" stroke="#08070b" stroke-width="2.8" transform="translate(0 .9)" d="${(item ? relics : dies)[i]}"/><path fill="url(#${item ? "r" : "s"}${uid})" stroke-width="1.05" fill-rule="evenodd" d="${(item ? relics : dies)[i]}"/></svg>`;

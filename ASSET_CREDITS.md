@@ -88,3 +88,9 @@ npm run build
 ```
 
 選用 WebP、GLB 與預過濾 ENV。WebP 降低傳輸量但解碼後仍耗 GPU 記憶體。KTX2/Basis、Meshopt 需要另測 Safari 解碼、載入與法線品質，本版未接入。其他候選包含 ambientCG PavingStones036 與 Poly Haven Castle Brick 07、Old Hall，未納入成品。
+
+## M04｜裝備與拾取
+
+- 原創裝備附件由本專案 scripts/forge.py 在既有 KayKit CC0 骨架上離線生成。依上方既有來源取得原始檔後執行 python scripts/forge.py。public/Votary.glb 內含新兵器、護甲、飾品、盾與法器及雙持副本。沿用骨骼與 PBR 頂點色，依裝備開關網格。傳奇沿用對應基底模型。未引入新外部素材或紋理解碼器。
+- src/insignia.ts 原創 SVG，18 類器形、材質、刻痕與流派徽光組合生成 61 個基底圖示和 24 個傳奇圖示。src/world.ts 的分級掉寶、傳奇光柱與地面光紋，src/audio.ts 合成提示音均為專案內製。圖示共用造形語彙，無外購圖庫。
+- 參考 Notion 的 Advanced Game Architecture V1.0、Multipart Character Rig、AI Procedural Blender Asset Pipeline、GPU Texture Compression。沿用既有 Python 蒙皮管線，沒有新增需 KTX2 壓縮的大貼圖。上述筆記只用於評估技術。

@@ -1160,3 +1160,102 @@ nav button:active {
   border-bottom: 1px solid currentColor;
   text-shadow: 0 1px #000;
 }
+
+/* M04 */
+#panel:has(.inventory) h2 {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+#panel:has(.inventory) h2 button,
+#panel .inventory button:not(.item),
+.inventory select {
+  font-size: 13px;
+  padding: 6px 9px;
+  margin: 1px;
+  min-height: 35px;
+  max-width: 100%;
+  color: #f1d6a5;
+  background: linear-gradient(#372f2b, #171418);
+  border: 1px solid #816440;
+  touch-action: manipulation;
+}
+#panel .inventory button:active,
+#panel:has(.inventory) h2 button:active {
+  background: #673724;
+}
+.inventory option {
+  background: #1c1c24;
+}
+.inventory .stock {
+  touch-action: pan-y;
+  min-width: 0;
+}
+.inventory h3 {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 5px;
+}
+.inventory h3 select {
+  min-width: 0;
+  flex: 1;
+}
+.inventory .parcel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  border-bottom: 1px solid #66533870;
+}
+.inventory .parcel.chosen {
+  box-shadow: inset 3px 0 #ffa845;
+  background: #8a522344;
+}
+#panel .stock .relic {
+  width: 36px;
+  height: 36px;
+  display: inline-block;
+  vertical-align: middle;
+}
+.relic svg {
+  width: 100%;
+  height: 100%;
+}
+.inventory .ingots {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 8px 2px;
+  gap: 5px;
+  background: #2c2021;
+  color: #f9c989;
+}
+.inventory p {
+  margin: 6px 3px;
+  font-size: 14px;
+}
+.inventory section {
+  min-width: 0;
+}
+#panel .inventory .item span {
+  display: block;
+  font-size: 12px;
+  line-height: 1.45;
+}
+@media (max-width: 740px) {
+  #panel:has(.inventory) h2 small {
+    display: none;
+  }
+  #panel:has(.inventory) h2 button,
+  #panel .inventory button:not(.item) {
+    font-size: 12px;
+    padding: 4px 6px;
+  }
+  .inventory .ingots {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+#panel .inventory select {
+  font-size: 16px;
+}

@@ -2,6 +2,7 @@ import { browser, page, errors, base } from "./browser.mjs";
 import assert from "node:assert/strict";
 try {
   const p = await page(true);
+  const arms = process.env.ARMED ? await import("../src/arsenal.ts") : null;
   await p.addInitScript(() => {
     if (!localStorage.getItem("rift-oath.m01"))
       localStorage.setItem(
@@ -55,6 +56,26 @@ try {
   });
   const ids = [12, 17, 19, 21, 22, 23, 24, 25, 28, 29, 33, 34];
   for (const [i, id] of ids.entries()) {
+    if (arms) {
+      // Prepare only the drops. Use the same wear path as the inventory.
+      const pair = [2 * i, 2 * i + 1].map((u) =>
+        arms.create(arms.relicBase[u], 8, 3, () => 0.39, u),
+      );
+      const equipped = await p.evaluate((items) => {
+        const g = getGame();
+        for (const j of [6, 0, 1, 2, 3, 4, 5, 7, 8])
+          if (g.data.gear[j]) g.unwear(j);
+        for (const item of items) {
+          g.data.bag.push(item);
+          if (!g.equip(g.data.bag.length - 1)) return [];
+        }
+        return [...g.uniques];
+      }, pair);
+      assert.deepEqual(
+        equipped.sort((a, b) => a - b),
+        [2 * i, 2 * i + 1],
+      );
+    }
     await tap("#book");
     await tap('[data-path="' + i + '"]');
     const setup = await p.evaluate(() => {
@@ -93,6 +114,7 @@ try {
       result.left,
       result.alive,
     );
+    if (arms) await p.screenshot({ path: "evidence/pair" + i + ".jpg" });
     assert(result.hits.some((e) => e[0] === id) && result.alive);
   }
   await tap("#book");
