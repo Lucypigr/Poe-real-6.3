@@ -25,14 +25,14 @@ try {
     w.draw(g, 0.01, 0);
     await w.scene.whenReadyAsync();
   });
-  for (let id = 0; id < count; id++) {
+  for (let id = Number(process.argv[4] ?? 0); id < count; id++) {
     await p.evaluate((id) => {
       const g = getGame();
       g.p = { x: 0, z: -2.5 };
       g.a = 0;
       g.action = -1;
       g.mp = g.mana;
-      g.shots.length = g.fx.length = 0;
+      g.spirits.length = g.fields.length = g.shots.length = g.fx.length = 0;
       g.cd.fill(0);
       g.mobs.forEach((m, i) =>
         Object.assign(m, {
@@ -48,9 +48,9 @@ try {
       );
       w.draw(g, 2, 0);
       w.draw(g, 0.01, 0);
-      if (!g.cast(id, 0)) throw Error("cast " + id);
+      if (!g.cast(id, id >= 8 ? undefined : 0)) throw Error("cast " + id);
     }, id);
-    for (let frame = 0; frame < 20; frame++) {
+    for (let frame = 0; frame < (id >= 6 ? 44 : 20); frame++) {
       const data = await p.evaluate(async () => {
         const g = getGame();
         for (let i = 0; i < 4; i++) g.tick(1 / 60);
@@ -67,7 +67,13 @@ try {
           .split(",")[1];
       });
       fs.writeFileSync(
-        dir + "/" + String(id * 20 + frame).padStart(3, "0") + ".jpg",
+        dir +
+          "/" +
+          String((id >= 6 ? (id - 6) * 44 + 120 : id * 20) + frame).padStart(
+            3,
+            "0",
+          ) +
+          ".jpg",
         Buffer.from(data, "base64"),
       );
     }

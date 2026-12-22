@@ -95,10 +95,12 @@ for clip in src['animations']:
 # Linear vertex pigments. Lamellar edges, seams and fluting share one draw per part.
 iron=(.076,.106,.146); black=(.021,.016,.021); brass=(.7,.36,.10); bone=(.64,.52,.33)
 steel=(.43,.51,.6);blood=(.38,.009,.013); ember=(1,.12,.006); hide=(.089,.035,.017)
+tier=0
 def part(name):
     global vertices,faces,colors,weights
     vertices,faces,colors,weights=parts.setdefault(name,([],[],[],[]))
 def rings(j,rows,col,n=10,local=False,wave=0,rag=0):
+    if tier:n=max(4,round(n*(.71 if tier==1 else .46)))
     start=len(vertices)
     for k,(y,x,z,w,h) in enumerate(rows):
         for a in range(n):
@@ -119,6 +121,7 @@ def pin(j,a,b,w,c,w2=None,n=6):
     axis=np.subtract(b,a);axis/=np.linalg.norm(axis)
     u=np.cross(axis,[0,0,1] if abs(axis[2])<.95 else [0,1,0]);u/=np.linalg.norm(u)
     v=np.cross(u,axis)
+    if tier:n=max(4,round(n*(.71 if tier==1 else .46)))
     start=len(vertices)
     for k,p in enumerate([a,b]):
         for i in range(n):
@@ -238,6 +241,29 @@ def suit(kind):
             for s in ([1,-1] if weapon in (1,6) else [1]):
                 rings(12,[(.44,s*.336,0,.008,.005),(.67,s*.172,0,.166,.054),(.85,s*.147,0,.164,.044),(.99,s*(.68 if weapon==2 else .31),0,.005,.003)],steel,8,True)
             shaft(.858,1.11,.061,.003,brass)
+# New gestures reuse lower-body contact and add independent chest and arm arcs.
+def gestures():
+    for ability,(baseClip,tilt,yaw,lift,spread) in enumerate([
+        ('1H_Melee_Attack_Chop',.23,.14,-.22,.14),
+        ('Spellcast_Shoot',.16,-.27,.16,-.23),
+        ('Spellcast_Raise',-.22,.13,.34,.25),
+        ('Spellcast_Long',.22,-.1,-.29,.18),
+        ('Spellcast_Raise',.17,.32,-.27,-.24),
+        ('Spellcast_Long',-.19,-.26,.33,.43)
+    ],6):
+        group=copy.deepcopy(next(c for c in doc['animations'] if c['name']==baseClip))
+        group['name']='OathCast'+str(ability)
+        for channel in group['channels']:
+            j=channel['target']['node']
+            offset={idx[20]:[tilt,yaw,0],idx[9]:[lift,0,spread],idx[16]:[lift,0,-spread]}.get(j)
+            if offset is None or channel['target']['path']!='rotation':continue
+            sampler=group['samplers'][channel['sampler']]
+            a=doc['accessors'][sampler['output']]
+            v=doc['bufferViews'][a['bufferView']]
+            q=np.frombuffer(raw,'<f',offset=v['byteOffset'],count=a['count']*4).reshape(-1,4).copy()
+            pulse=np.sin(np.linspace(0,pi,len(q)))[:,None]
+            sampler['output']=add((Rotation.from_quat(q)*Rotation.from_rotvec(pulse*offset)).as_quat(),'VEC4')
+        doc['animations'].append(group)
 def export(name):
     doc.update(meshes=[],materials=[dict(name='Chased iron',pbrMetallicRoughness=dict(metallicFactor=.35,roughnessFactor=.414),doubleSided=False)],scenes=[dict(nodes=[0])],scene=0)
     for label,(points,faces,colors,joints) in parts.items():
@@ -255,6 +281,9 @@ def export(name):
             influence[:,1]=np.clip((1.4-p[:,1])*1.16,0,.89)
             influence[:,0]-=influence[:,1]
             for w in joints:w[1]=idx[30]
+        if label.startswith("Rank"):
+            influence[:,1]=np.where(np.array(joints)[:,1]==idx[30],np.clip((1.4-p[:,1])*1.16,0,.89),0)
+            influence[:,0]-=influence[:,1]
         uv=np.stack([p[:,0]+p[:,2]*.57,p[:,1]+p[:,2]*.37],axis=1)*1.7
         attr=dict(TEXCOORD_0=add(uv,'VEC2'),POSITION=add(p,'VEC3'),NORMAL=add(normal,'VEC3'),COLOR_0=add(colors,'VEC3'),JOINTS_0=add(joints,'VEC4',5121),WEIGHTS_0=add(influence,'VEC4'))
         doc['scenes'][0]['nodes'].append(len(doc['nodes']))
@@ -269,4 +298,68 @@ for kind,name in enumerate(['Husk','Shade','Cantor','Vesper','Votary']):
     parts={}
     doc,raw=copy.deepcopy(base),binary.copy()
     suit(kind)
+    if kind==4:gestures()
+    export(name)
+
+# Bake the three skinned distances into the same GLB, retaining hand and mantle weights.
+def regalia(k):
+    part('Insignia')
+    if k==7:
+        vs,fs=json.loads(Path("scripts/crest.json").read_text())
+        for i,(x,y,z) in enumerate(vs):
+            vertices.append([x+.42,y+1.15,z+.22])
+            weights.append([idx[6],0,0,0])
+            colors.append([brass,brass,steel,iron,brass,ember][i//24])
+        faces.extend(fs)
+        for s in [-1,1]:pin(6,[.42,1.15,.38],[.42+s*.22,1.35,.31],.035,brass,.008)
+        # Centre the grip on the left hand, rather than a fixed world-space offset.
+        for v in vertices:
+            v[0]+=.48; v[1]+=.29; v[2]-=.118
+        pin(6,[.90,1.44,0],[.90,1.44,.16],.049,iron)
+    for s in [-1,1]:
+        arm=9 if s==1 else 16
+        if k==4:
+            for i in range(4):
+                shell(arm,s*(.29+i*.038),1.51-i*.044,0,.189,.117,.221,brass if i==1 else iron)
+                pin(arm,[s*.33,1.55,0],[s*(.39+i*.086),1.97-i*.076,0],.056,steel,.003)
+            rings(18,[(1.62,0,0,.165,.2),(1.84,0,0,.16,.15),(1.93,0,0,.083,.06)],iron,12,False,.16)
+        if k==5:
+            shell(18,0,1.62,.211,.149,.116,.215,bone)
+            pin(18,[s*.11,1.67,.03],[s*.315,1.902,-.248],.081,bone,.009)
+            for i in range(4):
+                pin(18,[s*.091,1.60,.221+i*.04],[s*.08,1.49,.241+i*.037],.022,bone,.002)
+                pin(arm,[s*.32,1.56-i*.041,0],[s*.51,1.67-i*.085,-.39],.074,hide,.004)
+                pin(6 if s>0 else 13,[s*1,1.44,i*.036],[s*1.24,1.34,i*.04],.024,bone,.002)
+        if k==6:
+            for i in range(5):
+                shell(20,s*(.18+i*.031),1.54-i*.046,-.115,.079,.087,.088,(.24,.41,.066))
+                pin(18,[s*.06,1.66,.126],[s*.053,1.47,.39],.058,bone,.004)
+        if k==8:
+            for i in range(7):
+                pin(20,[s*.19,1.46-i*.04,-.08],[s*(.62-i*.061),1.79-i*.17,-.81],.077,(.079,.294,.42),.002)
+            pin(18,[s*.102,1.65,.118],[s*.244,1.937,-.15],.049,steel,.003)
+        if k==9:
+            for i in range(6):
+                pin(20,[s*.237,1.53,-.11],[s*(.34+.054*i),2.2-.1*i,-.15],.046,bone,.008)
+                shell(20,s*(.34+.054*i),2.2-.1*i,-.15,.044,.069,.044,(.16,1,.72))
+    if k==9:
+        rings(30,[(.06,0,0,.47,.414),(.56,0,0,.34,.26),(.96,0,0,.21,.166)],(.06,.028,.108),24,False,.13,.056)
+for k,name in enumerate(['Ash','Knife','Choir',None,'Bastion','Fang','Rot','Aegis','Wraith','Rift']):
+    if not name:continue
+    doc,raw=copy.deepcopy(base),binary.copy()
+    levels={}
+    for tier in range(3):
+        parts={}
+        suit([0,1,2,3,3,0,2,0,1,2][k])
+        if k>=4:regalia(k)
+        v,f,c,w=[],[],[],[]
+        for label,(vs,fs,cs,ws) in parts.items():
+            if label=='Inferno' or (tier==2 and label=='Reliquary' and k==4):continue
+            f.extend(np.array(fs)+len(v))
+            v.extend(vs);c.extend(cs)
+            for j in ws:
+                if label=='Mantle':j[1]=idx[30]
+            w.extend(ws)
+        levels['Rank'+str(tier)]=(v,f,c,w)
+    parts=levels
     export(name)

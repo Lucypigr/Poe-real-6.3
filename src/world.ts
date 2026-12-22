@@ -1,3 +1,4 @@
+import { hues } from "./runes";
 import * as B from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import {
@@ -241,12 +242,21 @@ export async function world(
     }
   }
   const assets = new Map<string, B.AssetContainer>();
-  const names = [
-    "Votary",
-    "Husk",
-    "Shade",
-    "Cantor",
+  const suits = [
+    "Ash",
+    "Knife",
+    "Choir",
     "Vesper",
+    "Bastion",
+    "Fang",
+    "Rot",
+    "Aegis",
+    "Wraith",
+    "Rift",
+    "Votary",
+  ];
+  const names = [
+    ...suits,
     "Cluster",
     "Lancet",
     "Scree",
@@ -271,7 +281,7 @@ export async function world(
         if (["Cluster", "Lancet", "Scree", "Reliquary"].includes(n))
           for (const mesh of c.meshes)
             if (mesh.getTotalVertices()) mesh.material = masonry;
-        if (["Votary", "Vesper", "Shade", "Husk", "Cantor"].includes(n))
+        if (suits.includes(n))
           for (const m of c.materials)
             if (m instanceof B.PBRMaterial) m.albedoTexture = finish;
         assets.set(n, c);
@@ -434,21 +444,38 @@ export async function world(
   warning.alpha = 0.48;
   const warnEdge = mat("edge", "#ff521c", 3);
   function actor(n: number) {
-    const k = assets
-      .get(["Husk", "Shade", "Cantor", "Vesper", "Votary"][n])!
-      .instantiateModelsToScene((x) => x);
+    const k = assets.get(suits[n])!.instantiateModelsToScene((x) => x);
     const root = k.rootNodes[0] as B.TransformNode,
-      scale = [0.99, 0.92, 1.07, 1.81, 1.09][n];
+      scale = [0.99, 0.92, 1.07, 1.81, 1.21, 1, 1.05, 1.09, 1, 1.16, 1.09][n];
     root.scaling.scaleInPlace(scale);
+    if (n === 5) root.scaling.multiplyInPlace(new V(1.28, 0.83, 1.3));
     for (const m of root.getChildMeshes()) {
       if (/Shield|Sword/.test(m.name)) {
         m.setEnabled(false);
         continue;
       }
-      shadows?.addShadowCaster(m);
+      if (!m.name.startsWith("Rank")) shadows?.addShadowCaster(m);
       m.receiveShadows = true;
     }
     const parts = root.getChildMeshes();
+    const ranks = parts
+      .filter((m) => m.name.startsWith("Rank"))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    for (const part of ranks) part.setEnabled(part.name === "Rank0");
+    let caster: B.AbstractMesh | undefined;
+    function tier(distance: number) {
+      if (!ranks.length) return;
+      const lod = distance < (q >= 2 ? 5 : 3.7) ? 0 : distance < 8 ? 1 : 2;
+      const chosen = ranks[lod];
+      for (const m of ranks)
+        if (m.isEnabled(false) !== (m === chosen)) m.setEnabled(m === chosen);
+      const next = distance < [0, 4, 7, 10][q] ? chosen : undefined;
+      if (caster !== next) {
+        if (caster) shadows?.removeShadowCaster(caster);
+        if (next) shadows?.addShadowCaster(next);
+        caster = next;
+      }
+    }
     const weapons = parts.filter((m) => /^(Oath|Gavel|Reaper)$/.test(m.name));
     const flare = parts.find((m) => m.name === "Inferno");
     if (flare) {
@@ -493,6 +520,8 @@ export async function world(
     }
     return {
       root,
+      ranks,
+      tier,
       play,
       details,
       equip,
@@ -506,6 +535,7 @@ export async function world(
       ring,
       edge,
       dispose() {
+        for (const m of parts) shadows?.removeShadowCaster(m);
         k.dispose();
         shadow.dispose();
         edge.dispose();
@@ -514,17 +544,18 @@ export async function world(
     };
   }
   const pool = Array.from(
-    { length: 4 },
+    { length: 10 },
     () => [] as ReturnType<typeof actor>[],
   );
   function retire(n: number, b: ReturnType<typeof actor>) {
     b.root.setEnabled(false);
     b.shadow.setEnabled(false);
+    b.tier(99);
     b.stop();
     if (pool[n].length < 5) pool[n].push(b);
     else b.dispose();
   }
-  const hero = actor(4),
+  const hero = actor(10),
     actors = new Map<Enemy, ReturnType<typeof actor>>();
   // Project the actual weighted sole vertices, including during clip blending.
   // Only the rendered root moves. The physics position and dash arc stay intact.
@@ -630,18 +661,22 @@ export async function world(
       },
     );
   }
+  const sparks: B.Mesh[] = [];
   function needles(p: P, c: B.Material, n: number, h: number, span: number) {
     for (let i = 0; i < n; i++) {
-      const b = B.MeshBuilder.CreateCylinder(
-        "splinter",
-        {
-          diameterTop: 0,
-          diameterBottom: 0.042,
-          height: 0.52,
-          tessellation: 4,
-        },
-        scene,
-      );
+      const b =
+        sparks.pop() ??
+        B.MeshBuilder.CreateCylinder(
+          "splinter",
+          {
+            diameterTop: 0,
+            diameterBottom: 0.042,
+            height: 0.52,
+            tessellation: 4,
+          },
+          scene,
+        );
+      b.setEnabled(true);
       b.material = c;
       const speed = 1 + 0.62 * Math.cos(i * 32);
       const dir = new V(
@@ -660,7 +695,12 @@ export async function world(
           b.position = pos(p, h - 0.68 * t * t).add(dir.scale(speed * t * 1.9));
           b.scaling.setAll(1 - t * t);
         },
-        () => b.dispose(),
+        () => {
+          if (sparks.length < 100) {
+            b.setEnabled(false);
+            sparks.push(b);
+          } else b.dispose();
+        },
       );
     }
   }
@@ -682,9 +722,162 @@ export async function world(
       })
     : [];
   let slot = 0;
+  const hazardMat = mat("腐土", "#fd4e33", 0.8);
+  hazardMat.alpha = 0.34;
+  const spiritMat = mat("亡誓", "#56cfc5", 0.68);
+  spiritMat.alpha = 0.74;
+  const friends = new Map<Game["spirits"][number], ReturnType<typeof actor>>();
+  const seals = new Map<P, B.TransformNode>();
+  const edgeMats = hues.map((c) => mat("菁英", c, 2));
+  const relics = colors.map((c) => mat("rarity", c, 1.3));
+  const quiver = new Map<number, B.Mesh[]>();
+  function sigils(g: Game) {
+    for (const [s, b] of friends)
+      if (!g.spirits.includes(s)) {
+        b.dispose();
+        friends.delete(s);
+      }
+    for (const s of g.spirits) {
+      if (!friends.has(s)) {
+        const b = actor(8);
+        for (const part of b.ranks) part.material = spiritMat;
+        b.ring.setEnabled(false);
+        b.edge.setEnabled(false);
+        b.root.scaling.scaleInPlace(0.82);
+        friends.set(s, b);
+      }
+      const b = friends.get(s)!;
+      b.root.position = pos(s, 0.36 + Math.sin(time * 5) * 0.095);
+      b.shadow.position = pos(s, 0.04);
+      b.root.rotationQuaternion = B.Quaternion.RotationYawPitchRoll(
+        s.a + Math.PI,
+        0,
+        0,
+      );
+      b.play(s.strike > 0 ? "Spellcast_Shoot" : "Idle", 2);
+    }
+    const active = [...g.fields, ...g.hazards];
+    for (const [key, b] of seals)
+      if (!active.some((o) => o === key)) {
+        b.dispose();
+        seals.delete(key);
+      }
+    for (const f of active) {
+      const k = "cast" in f ? f.cast.id : -1;
+      if (!seals.has(f)) {
+        const root = new B.TransformNode("法陣", scene);
+        root.position = pos(f, 0.085);
+        const ink = k === 9 ? glow : k === 10 ? ice : k === 8 ? volt : warnEdge;
+        const rim = tube(circle(f.radius, 0), 0.023, ink);
+        rim.parent = root;
+        if (k < 0) disc(f.radius, hazardMat).parent = root;
+        else {
+          const points = Array.from(
+            { length: 8 },
+            (_, i) =>
+              new V(
+                Math.cos((tau * i * 3) / 7) * f.radius * 0.9,
+                0.01,
+                Math.sin((tau * i * 3) / 7) * f.radius * 0.9,
+              ),
+          );
+          tube(points, 0.018, ink).parent = root;
+        }
+        seals.set(f, root);
+      }
+      seals.get(f)!.rotation.y = time * 0.37;
+    }
+  }
+  function resonance(id: number, p: P, to: P, a: number) {
+    if (id === 17) {
+      vapor(p, "#bd8b57", a * 2, 0.32, 0.62);
+      for (let i = 0; i < 7; i++) {
+        const path = Array.from({ length: 7 }, (_, j) =>
+          pos(
+            step(p, i * 0.898 + 0.13 * Math.sin(j * 4 + i), (j * a) / 6),
+            0.1,
+          ),
+        );
+        const b = tube(path, 0.034, blade);
+        life(
+          0.46,
+          (t) => (b.position.y = -t * t * 0.28),
+          () => b.dispose(),
+        );
+      }
+      needles(p, gold, 13, 0.25, 0.45);
+    }
+    if (id === 18) needles(p, volt, 4, 0.86, 0.25);
+    if (id === 19) {
+      const arrow = tube([new V(-0.61, 2.8, 0.4), V.Zero()], 0.039, volt);
+      life(
+        0.35,
+        (t) => {
+          arrow.position = pos(p, 0.08);
+          arrow.scaling.setAll(1 - t);
+        },
+        () => arrow.dispose(),
+      );
+      needles(p, blade, 3, 0.19, 0.24);
+    }
+    if (id === 20 || id === 24) {
+      const n = id === 20 ? 5 : 1;
+      for (let i = 0; i < n; i++) {
+        const flame = new B.Sprite("燼", flames);
+        flame.position = pos(i ? step(p, i * 1.57 + time, a * 0.54) : p, 0.61);
+        flame.size = i ? 1.54 : 2;
+        flame.playAnimation(0, 15, false, 31, () => flame.dispose());
+      }
+    }
+    if (id === 21 || id === 22) {
+      const pieces = id === 22 ? 9 : 4;
+      for (let i = 0; i < pieces; i++) {
+        const b = B.MeshBuilder.CreateCylinder(
+          "石英",
+          { height: 1, diameterBottom: 0.24, diameterTop: 0, tessellation: 5 },
+          scene,
+        );
+        b.material = ice;
+        b.rotation.set(0.54, (tau * i) / pieces, 0);
+        life(
+          0.47,
+          (t) => {
+            b.position = pos(
+              step(p, b.rotation.y, a * (id === 22 ? t : 0.92)),
+              0.28,
+            );
+            b.scaling.setAll(Math.sin(Math.PI * t) * (id === 22 ? 1.9 : 0.85));
+          },
+          () => b.dispose(),
+        );
+      }
+      if (id === 22) vapor(p, "#a2ebff", a * 2, 0.76, 0.53);
+    }
+    if (id === 16) needles(p, jade, 11, 1, 0.5);
+    if (id === 23) {
+      const arc = tube(
+        Array.from({ length: 9 }, (_, i) =>
+          V.Lerp(pos(p, 1.48), pos(to, 0.87), i / 8).add(
+            new V(0, 0.49 * Math.sin((Math.PI * i) / 8), 0),
+          ),
+        ),
+        0.044,
+        jade,
+      );
+      life(
+        0.21,
+        (t) => (arc.position.y = -0.45 * t),
+        () => arc.dispose(),
+      );
+    }
+  }
   function effect({ id, p, a, to }: FX) {
     if (id === 8) {
       needles(p, blade, 5, 0.82, 0.203);
+      return;
+    }
+    if (id >= 11) {
+      resonance(id, p, to, a);
       return;
     }
     if (id >= 8) return;
@@ -1016,6 +1209,7 @@ export async function world(
     time = 0;
   function draw(g: Game, dt: number, move: number) {
     time += dt;
+    sigils(g);
     for (const f of timers) f(dt);
     const p = g.p;
     for (const arch of arches) {
@@ -1050,7 +1244,9 @@ export async function world(
       !g.hp
         ? "Death_A"
         : g.action >= 0
-          ? skills[g.action][1]
+          ? g.action >= 6
+            ? "OathCast" + g.action
+            : skills[g.action][1]
           : g.hit > 0
             ? "Hit_A"
             : move > 0.62
@@ -1061,8 +1257,10 @@ export async function world(
       g.action >= 0 ? 1.55 : 1,
     );
     if (g.action >= 0 && g.hp) {
-      const wind = skills[g.action][4],
-        peak = [0.49, 0.6, 0.48, 0.71, 0.48, 0.21][g.action];
+      const wind = g.current.wind,
+        peak = [
+          0.49, 0.6, 0.48, 0.71, 0.48, 0.21, 0.62, 0.55, 0.72, 0.56, 0.47, 0.8,
+        ][g.action];
       hero.pose(
         g.elapsed < wind
           ? (peak * g.elapsed) / wind
@@ -1091,6 +1289,8 @@ export async function world(
       const distance = dist(m, p),
         visible = distance < 14;
       if (visible) for (const part of b.details) part.setEnabled(distance < 9);
+      b.tier(distance);
+      b.edge.material = m.elite >= 0 ? edgeMats[m.elite] : warnEdge;
       b.root.setEnabled(visible);
       b.shadow.setEnabled(visible);
       b.ring.setEnabled(m.wind > 0);
@@ -1101,6 +1301,10 @@ export async function world(
       }
       b.flare?.setEnabled(m.hp <= types[m.kind][1] / 2);
       b.root.position = pos(m);
+      if (m.kind === 0) {
+        const size = m.child ? 0.64 : 0.99;
+        b.root.scaling.set(size, size, -size);
+      }
       b.shadow.position = pos(m, 0.035);
       b.root.rotationQuaternion = B.Quaternion.RotationYawPitchRoll(
         m.a + Math.PI,
@@ -1109,15 +1313,17 @@ export async function world(
       );
       b.play(
         m.wind > 0
-          ? m.kind === 2
+          ? [2, 6, 9].includes(m.kind)
             ? "Spellcast_Raise"
             : "1H_Melee_Attack_Chop"
           : m.hit > 0
             ? "Hit_A"
-            : dist(m, p) < 8 && dist(m, p) > types[m.kind][3] * 0.77
+            : ["繞行", "追擊", "退避"].includes(m.state) ||
+                (m.kind >= 4 && m.state === "巡邏")
               ? "Running_A"
               : "Idle",
       );
+      if (m.wind > 0) b.pose(1 - m.wind / types[m.kind][5]);
       if (m.wind > 0)
         for (const o of [b.ring, b.edge]) {
           o.position = pos(m.target, 0.105);
@@ -1129,17 +1335,39 @@ export async function world(
     }
     for (const [s, b] of shards)
       if (!g.shots.includes(s as Game["shots"][number])) {
-        b.dispose();
+        const pool = quiver.get(b.metadata.kind)!;
+        if (pool.length < 16) {
+          b.setEnabled(false);
+          b.metadata.tail.stop();
+          b.metadata.tail.setEnabled(false);
+          pool.push(b);
+        } else b.dispose();
         shards.delete(s);
       }
     for (const s of g.shots) {
       if (!shards.has(s)) {
+        const kind = s.cast?.id ?? 2;
+        if (!quiver.has(kind)) quiver.set(kind, []);
+        const old = quiver.get(kind)!.pop();
+        if (old) {
+          old.position = pos(s, 1);
+          old.rotation.y = s.a;
+          old.setEnabled(true);
+          old.computeWorldMatrix(true);
+          old.metadata.tail.setEnabled(true);
+          old.metadata.tail.reset();
+          old.metadata.tail.start();
+          shards.set(s, old);
+          continue;
+        }
         const b = B.MeshBuilder.CreateCylinder(
           "lance",
           { height: 2, diameterTop: 0, diameterBottom: 0.45, tessellation: 5 },
           scene,
         );
-        b.material = ice;
+        b.material = kind === 7 ? volt : ice;
+        if (kind === 7) b.scaling.set(0.52, 1.62, 0.52);
+        b.position = pos(s, 1);
         b.rotation.set(Math.PI / 2, s.a, 0);
         shards.set(s, b);
         for (let k = 0; k < 4; k++) {
@@ -1153,7 +1381,7 @@ export async function world(
             },
             scene,
           );
-          fin.material = k % 2 ? blade : ice;
+          fin.material = k % 2 ? blade : b.material;
           fin.parent = b;
           fin.position.set(
             0.21 * Math.cos(k * 1.57),
@@ -1164,16 +1392,15 @@ export async function world(
           fin.rotation.x = Math.sin(k * 1.57) * 0.29;
         }
         const tail = new B.TrailMesh("frost wake", b, scene, 0.115, 7, true);
-        tail.material = ice;
+        tail.material = b.material;
+        b.metadata = { tail, kind };
         b.onDisposeObservable.addOnce(() => tail.dispose());
       }
       shards.get(s)!.position = pos(s, 1);
     }
     for (const [s, b] of drops)
       if (!g.loot.includes(s as Game["loot"][number])) {
-        const m = b.material;
         b.dispose();
-        m?.dispose();
         drops.delete(s);
       }
     for (const s of g.loot) {
@@ -1183,7 +1410,7 @@ export async function world(
           { type: 1, size: 0.24 },
           scene,
         );
-        b.material = mat("rarity", colors[s.item.tier], 1.3);
+        b.material = relics[s.item.tier];
         drops.set(s, b);
       }
       const b = drops.get(s)!;
@@ -1200,6 +1427,7 @@ export async function world(
       camera.viewport.toGlobal(canvas.clientWidth, canvas.clientHeight),
     );
   function budget(reduced: boolean) {
+    lights[1].setEnabled(!reduced && q > 0);
     if (pipe) pipe.bloomEnabled = !reduced;
     if (shadows) shadows.getShadowMap()!.refreshRate = reduced ? 2 : 1;
     for (const ps of emitters) ps.emitRate = reduced ? 270 : 440;

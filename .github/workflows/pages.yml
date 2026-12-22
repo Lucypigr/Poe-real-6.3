@@ -1,4 +1,4 @@
-name: M01.2 verification and Pages
+name: M02 verification and Pages
 on:
   push:
     branches: [main]
@@ -32,6 +32,7 @@ jobs:
           node scripts/play.mjs
           node scripts/touch.mjs
           node scripts/fitting.mjs
+          node scripts/resonance.mjs
           node scripts/mobile.mjs gl static 60 20 1
           node scripts/mobile.mjs gl battle 60 20 1
           node scripts/mobile.mjs gl battle 60 20 2

@@ -34,3 +34,19 @@
 - scripts/slate.py 以固定亂數與解析光源產生 shale、fracture、cavity（RGB 為 AO、粗糙度、金屬度）和六張 nave 環境貼圖。scripts/veil.py 產生 inferno 火焰序列、mist 霧遮罩、patina 表面紋理。未使用外部照片、影片、生成模型權重或第三方音檔。音效來自 src/audio.ts 的 Web Audio 合成，圖示為 src/heraldry.ts 原創 SVG。
 - docs/m01.2/concept.png 為本次對話產生的原創 AI 視覺方向圖，僅供美術比對，非遊戲素材或截圖。沒有租用 GPU 或購買 API。新製作內容未另授 CC0，外部來源的 CC0 條款只適用於該來源。
 - 根目錄使用已入庫的 Knight.glb 或先執行 python scripts/assets.py 重建原始套件。Python 3.12 配合 numpy、scipy、Pillow 執行 python scripts/forge.py、python scripts/slate.py、python scripts/veil.py。Blender 執行 blender -b -t 3 -P scripts/nave.py。生成後執行 npm test 及 npm run build。
+
+## M02 · 2026-12-22 台灣
+
+沿用上列 Kay Lousberg 的 KayKit Adventurers 1.0 固定版 Knight 骨架與 CC0 動作（public/hero.txt）。Votary.glb 的 OathCast6–11 在原動作上重新編排胸腔／雙臂旋轉，保留下肢接地與 handslot.r。普通怪物三段網格各共用同一骨架、頂點色與既有 patina.webp。所有新增輪廓與紋章由本專案生成，沒有新第三方素材、付費服務或外部生成模型。
+
+|GLB|自製部件與用途|
+|---|---|
+|Ash、Knife、Choir|朽骨、剝影者、咒葬師原甲冑與武器依權重合批|
+|Bastion|重甲守衛的肩甲、尖飾與盔冠|
+|Fang|狂襲獸的長吻、角、爪及獠牙|
+|Rot|腐敗法師的疫喙和肩部瘤簇|
+|Aegis|盾衛的鑲邊鳶盾、盾徽|
+|Wraith|刺客的羽刃和面刺，亦用於青綠幽魂|
+|Rift|召喚者的骨扇、祭珠、祭袍|
+
+從專案根目錄執行 `blender -b -t 2 -P scripts/crest.py`，再用具 NumPy、SciPy 的 Python 執行 `python scripts/forge.py`。盾面三角化結果保留於 scripts/crest.json。每級重建環形截面密度，合併時保留披風雙骨權重。沿用既有 inferno.webp 火焰序列、mist.webp 霧、PBR 與 Babylon shader，結合 src/world.ts 的地裂、矛尾、箭跡、陣紋、晶簇、魂線，圖標由 src/heraldry.ts 自製，音效由 src/audio.ts 合成。技術庫提供製作方法，無第三方影片或 AI 輸出混入素材。

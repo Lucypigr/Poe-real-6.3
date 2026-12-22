@@ -11,22 +11,29 @@ type Config = ReturnType<typeof config>;
 export function setup(c: Config) {
   document.body.classList.add("lab");
   get("loading").innerHTML =
-    `<form id="choose"><small>RIFT　/　M01.2</small><h1>效能試煉</h1>
+    `<form id="choose"><small>RIFT　/　M02</small><h1>效能試煉</h1>
  <input type="hidden" name="perf" value="run">
  <label>渲染後端<select name="api">${options(["自動", "WebGL 2", "WebGPU"], ["auto", "gl", "gpu"])}</select></label>
  <label>畫質<select name="q">${options(tiers, ["0", "1", "2", "3"])}</select></label>
  <label>怪物數<select name="stress">${options(["20", "50", "100"])}</select></label>
- <label>場景<select name="scene">${options(["定點待機", "自動戰鬥"], ["static", "battle"])}</select></label>
+ <label>場景<select name="scene">${options(["定點待機", "自動戰鬥", "百怪 · 多重投射", "百怪 · 幽魂", "百怪 · 持續與連鎖", "百怪 · 150 掉落"], ["static", "battle", "barrage", "summon", "cascade", "treasure"])}</select></label>
  <label>測試時間<select name="seconds">${options(["60 秒", "10 分鐘"], ["60", "600"])}</select></label>
  <label>畫質調節<select name="scale">${options(["固定", "自適應"], ["fixed", "auto"])}</select></label>
  <footer><a href="./">返回遊戲</a><button>開始測試</button></footer>
  <p>請保持橫向與前景。戰鬥會自動施法、補員，不寫入存檔。</p></form>`;
   const form = get("choose") as HTMLFormElement;
+  const sync = () => {
+    const force = !["battle", "static"].includes(form.scene.value);
+    if (force) form.stress.value = "100";
+    form.stress.disabled = force;
+  };
+  form.scene.onchange = sync;
+  queueMicrotask(sync);
   for (const [k, v] of Object.entries({
     api: c.api,
     q: c.q,
     stress: c.count,
-    scene: c.battle ? "battle" : "static",
+    scene: c.mode ?? (c.battle ? "battle" : "static"),
     seconds: c.seconds,
     scale: c.adaptive ? "auto" : "fixed",
   }))
@@ -35,7 +42,7 @@ export function setup(c: Config) {
 export function lab(w: Awaited<ReturnType<typeof world>>, g: Game, c: Config) {
   const { engine, scene, shadows } = w;
   document.body.classList.add("lab", "running");
-  const trial = new Trial(c.count, c.battle),
+  const trial = new Trial(c.count, c.battle, c.mode),
     meter = new Meter(c.seconds);
   const trace = (g.trace = {
     now: () => performance.now(),
@@ -211,7 +218,7 @@ export function lab(w: Awaited<ReturnType<typeof world>>, g: Game, c: Config) {
     out.textContent = `${api} · ${size} · ${progress}　${g.mobs.length} 隻\n即時 ${(1000 / dt).toFixed(1)}　平均 ${meter.fps.toFixed(1)} FPS　P95 ${percent} ms　DC ${calls}`;
     copy.removeAttribute("disabled");
     report = [
-      "裂界 M01.2 · " + new Date().toISOString(),
+      "裂界 M02 · " + new Date().toISOString(),
       navigator.userAgent,
       "Babylon 8.56.2 · " +
         (c.battle
@@ -234,7 +241,7 @@ export function lab(w: Awaited<ReturnType<typeof world>>, g: Game, c: Config) {
         " / " +
         c.count +
         " 隻 / " +
-        (c.battle ? "戰鬥" : "定點待機"),
+        (c.mode ?? (c.battle ? "戰鬥" : "定點待機")),
       "CSS " +
         innerWidth +
         "×" +

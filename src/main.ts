@@ -1,3 +1,4 @@
+import { runes, elites, hues, builds, notes, fits, unlock } from "./runes";
 import { icon } from "./heraldry";
 import "./style.css";
 import { lab, setup } from "./lab";
@@ -46,7 +47,7 @@ const count =
 const key = "rift-oath.m01",
   mode = test?.api ?? (params.get("api") || "auto");
 const keys = ["1", "2", "3", "4", "5", "Space"];
-const buttons = skills.map(([name], i) => {
+const buttons = skills.slice(0, 6).map(([name], i) => {
   const b = document.createElement("button");
   b.className = "skill";
   b.title = name;
@@ -66,7 +67,7 @@ function say(s: string) {
   timer = window.setTimeout(() => (el("#toast").textContent = ""), 1850);
 }
 let writable = !count,
-  data;
+  data: Game["data"] | undefined;
 try {
   const raw = count ? null : localStorage.getItem(key);
   if (raw && !count) data = restore(raw);
@@ -82,13 +83,20 @@ function save() {
     say("儲存失敗，請保留此分頁");
   }
 }
-let g = new Game(data, save, count);
+function enter() {
+  const game = new Game(data, save, count);
+  if (!count && (params.has("elite") || params.has("hunt")))
+    game.expedition(params.has("elite"));
+  return game;
+}
+let g = enter();
 const held = new Set<string>();
 let stick = point(),
   moving = point(),
   padId = -1,
   attack = false,
   dir: number | undefined,
+  aimDistance = 5,
   queued = -1,
   expires = 0;
 const aims = new Map<number, { x: number; y: number; id: number }>();
@@ -115,6 +123,199 @@ function dialog(title: string, html: string, close = true) {
     if (!close) e.preventDefault();
   };
 }
+const tint = [
+  "#ffe29b",
+  "#ff773c",
+  "#69ddff",
+  "#bb9bff",
+  "#ffd27e",
+  "#68fdd2",
+  "#ffba68",
+  "#ebadff",
+  "#ba96ff",
+  "#ff7840",
+  "#86eaff",
+  "#5fffd7",
+];
+function refresh() {
+  buttons.forEach((b, i) => {
+    const id = g.data.bar[i];
+    b.title = skills[id][0];
+    b.setAttribute("aria-label", b.title);
+    b.style.setProperty("--c", tint[id]);
+    b.innerHTML = icon(id) + "<span>" + keys[i] + "</span><b></b>";
+  });
+}
+refresh();
+function book(slot = 1, id = g.data.bar[slot], focus = 0) {
+  const { bar, level, sockets } = g.data,
+    rs = sockets[id],
+    spec = g.spec(id);
+  const tile = (k: number) =>
+    '<i style="color:' + tint[k] + '">' + icon(k) + "</i>";
+  const button = (
+    cmd: string,
+    i: number,
+    content: string,
+    on = false,
+    disabled = false,
+  ) =>
+    "<button data-" +
+    cmd +
+    '="' +
+    i +
+    '" ' +
+    (disabled ? "disabled" : "") +
+    ' aria-pressed="' +
+    on +
+    '">' +
+    content +
+    "</button>";
+  const strip = bar
+    .map((k, i) => button("slot", i, keys[i] + " " + skills[k][0], i === slot))
+    .join("");
+  const list = skills
+    .map(([n], k) =>
+      button(
+        "spell",
+        k,
+        tile(k) + n + (bar.includes(k) ? " · " + keys[bar.indexOf(k)] : ""),
+        k === id,
+      ),
+    )
+    .join("");
+  const socketsUI = [0, 1]
+    .map((i) =>
+      button(
+        "socket",
+        i,
+        i + 1 + "　" + (runes[rs[i]]?.[0] ?? "空槽"),
+        i === focus,
+      ),
+    )
+    .join("");
+  const choices = runes
+    .map(([n, d], r) =>
+      fits(id, r)
+        ? button(
+            "rune",
+            r,
+            n +
+              (unlock(r) > level ? " · Lv." + unlock(r) : "") +
+              "<small>" +
+              d +
+              "</small>",
+            rs.includes(r),
+            unlock(r) > level || rs.includes(r),
+          )
+        : "",
+    )
+    .join("");
+  const presets = builds
+    .map(([n, k, r, t], j) =>
+      button("build", j, n, k === id && rs.includes(r) && rs.includes(t)),
+    )
+    .join("");
+  dialog(
+    "誓印　/　符文共鳴",
+    '<section class="codex"><div class="strip">' +
+      strip +
+      '</div><div class="cols"><div class="spells">' +
+      list +
+      "</div><div><header>" +
+      tile(id) +
+      skills[id][0] +
+      " " +
+      button(
+        "equip",
+        id,
+        bar[slot] === id ? "已裝備" : "裝至 " + keys[slot],
+        false,
+        bar[slot] === id,
+      ) +
+      "</header><p>" +
+      notes[id] +
+      "　基礎威力 " +
+      skills[id][5] +
+      "<br>靈力 " +
+      Number(spec.price.toFixed(2)) +
+      "　冷卻 " +
+      Number(spec.cool.toFixed(2)) +
+      "s　起手 " +
+      Number(spec.wind.toFixed(2)) +
+      "s<br>威力 ×" +
+      Number(spec.power.toFixed(2)) +
+      "　範圍 ×" +
+      Number(spec.area.toFixed(2)) +
+      "　持續 ×" +
+      spec.time +
+      "</p>" +
+      socketsUI +
+      button("remove", focus, "拔除", false, rs[focus] === undefined) +
+      '<p>選槽後點相容符文替換，每枚 +2 靈力。升級解鎖。</p><div class="choices">' +
+      choices +
+      "</div></div></div><p>推薦構築 · 套用至 " +
+      keys[slot] +
+      " 與已解鎖符文</p>" +
+      presets +
+      '<hr><a href="' +
+      "?q=" +
+      q +
+      "&api=" +
+      mode +
+      '">原地城</a>　<a href="?hunt=1&q=' +
+      q +
+      "&api=" +
+      mode +
+      '">裂界獵場</a>　<a href="?elite=1&q=' +
+      q +
+      "&api=" +
+      mode +
+      '">菁英地城 ↗</a>　重入前庭，保留進度</section>',
+  );
+  const redraw = (k = id, f = focus) => {
+    const top = panel.scrollTop;
+    refresh();
+    book(slot, k, f);
+    panel.scrollTop = top;
+  };
+  panel.querySelectorAll<HTMLButtonElement>(".codex button").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const x = b.dataset;
+        if (x.slot != null) {
+          book(+x.slot);
+          return;
+        }
+        if (x.spell != null) return redraw(+x.spell, 0);
+        if (x.socket != null) return redraw(id, +x.socket);
+        if (x.equip != null) g.slot(slot, id);
+        if (x.remove != null)
+          g.bind(
+            id,
+            rs.filter((_, j) => j !== focus),
+          );
+        if (x.rune != null) {
+          const next = rs.slice();
+          next.splice(focus, 1, +x.rune);
+          g.bind(id, next);
+          return redraw(id, next.length === 1 ? 1 : focus);
+        }
+        if (x.build != null) {
+          const [, k, r, t] = builds[+x.build];
+          g.slot(slot, k);
+          g.bind(
+            k,
+            [r, t].filter((n) => level >= unlock(n)),
+          );
+          return redraw(k, 0);
+        }
+        redraw();
+      }),
+  );
+}
+el("#book").onclick = () => book();
+
 const description = (i: Item) =>
   '<i class="relic" style="color:' +
   colors[i.tier] +
@@ -182,24 +383,28 @@ function pickup() {
 }
 function retry() {
   if (count) return;
-  g = new Game(g.data, save, count);
+  data = g.data;
+  g = enter();
+  refresh();
   panel.close();
   clear();
 }
 el("#take").onclick = pickup;
 el("#again").onclick = retry;
 el("#bag").onclick = bag;
-function cast(i: number, a?: number) {
+function cast(i: number, a?: number, range = 5) {
   if (panel.open || !g.hp) return;
-  if (i === 5 && a === undefined && (moving.x || moving.z))
+  const id = g.data.bar[i];
+  if (id === 5 && a === undefined && (moving.x || moving.z))
     a = angle(point(), moving);
   if (g.action >= 0) {
     queued = i;
+    aimDistance = range;
     dir = a;
     expires = performance.now() + 650;
     return;
   }
-  if (!g.cast(i, a) && g.mp < skills[i][2]) say("靈力不足");
+  if (!g.cast(id, a, range) && g.mp < g.spec(id).price) say("靈力不足");
 }
 function input() {
   addEventListener("pointerdown", resume);
@@ -223,6 +428,7 @@ function input() {
       e.preventDefault();
       cast(i);
     }
+    if (e.code === "KeyK") book();
     if (e.code === "KeyE") pickup();
     if (e.code === "KeyB") bag();
     if (e.code === "Escape") settings();
@@ -263,7 +469,8 @@ function input() {
       if (!start) return;
       const dx = e.clientX - start.x,
         dy = start.y - e.clientY;
-      cast(id, Math.hypot(dx, dy) > 14 ? Math.atan2(dx, dy) : undefined);
+      const len = Math.hypot(dx, dy);
+      cast(id, len > 14 ? Math.atan2(dx, dy) : undefined, len / 13);
       aims.delete(e.pointerId);
     };
     b.onlostpointercapture = (e) => aims.delete(e.pointerId);
@@ -290,11 +497,18 @@ function settings() {
   dialog(
     "裂界 · 幽燼誓約",
     '<a class="lablink" href="?perf=1">效能測試　↗</a>' +
-      "<p>沿長廊往北，擊敗沉鐘之王。離開後保留等級與裝備，下次從前庭出發。</p><p>WASD 移動，按住左鍵攻擊，B 開背包，E 拾取。點按自動選敵，拖曳技能指定方向。</p>" +
-      skills
+      "<p>K 開啟符文與菁英地城。沿長廊往北，擊敗沉鐘之王。離開後保留等級與裝備，下次從前庭出發。</p><p>WASD 移動，按住左鍵攻擊，B 開背包，E 拾取。點按自動選敵，拖曳技能指定方向，箭雨、結界及符印可拉遠指定落點。</p>" +
+      g.data.bar
         .map(
-          ([n, , cost, cd], i) =>
-            keys[i] + "　" + n + "　" + cost + " 靈力　" + cd + " 秒",
+          (id, i) =>
+            keys[i] +
+            "　" +
+            skills[id][0] +
+            "　" +
+            Number(g.spec(id).price.toFixed(2)) +
+            " 靈力　" +
+            Number(g.spec(id).cool.toFixed(2)) +
+            " 秒",
         )
         .join("<br>") +
       '<p>畫質 <select id="quality">' +
@@ -401,7 +615,7 @@ function ui() {
   buttons.forEach(
     (b, i) =>
       (b.lastElementChild!.textContent =
-        g.cd[i] > 0.05 ? g.cd[i].toFixed(1) : ""),
+        g.cd[g.data.bar[i]] > 0.05 ? g.cd[g.data.bar[i]].toFixed(1) : ""),
   );
   const objects = new Set<object>([...g.mobs, ...g.loot]);
   for (const [key, node] of labels)
@@ -409,12 +623,28 @@ function ui() {
       node.remove();
       labels.delete(key);
     }
-  for (const obj of [...g.mobs, ...g.loot]) {
+  let closest: (typeof g.mobs)[number] | undefined,
+    range = 6;
+  for (const m of g.mobs)
+    if (m.kind >= 4) {
+      const d = dist(m, g.p);
+      if (d < range) {
+        closest = m;
+        range = d;
+      }
+    }
+  for (const obj of objects as Set<
+    (typeof g.mobs)[number] | (typeof g.loot)[number]
+  >) {
     const loot = "item" in obj;
     if (!labels.has(obj)) {
       const n = document.createElement(loot ? "em" : "i");
       labels.set(obj, n);
       el("#labels").append(n);
+      if (!loot && obj.elite >= 0) {
+        n.style.borderColor = hues[obj.elite];
+        n.style.color = hues[obj.elite];
+      }
       if (loot) {
         n.textContent = "◆ " + bases[obj.item.base];
         n.style.color = colors[obj.item.tier];
@@ -424,6 +654,14 @@ function ui() {
     node.hidden = dist(obj, g.p) > 10 || (!loot && obj.kind === 3);
     if (!node.hidden) {
       place(node, obj, loot ? 1 : 2.34);
+      if (!loot && obj.kind >= 4) {
+        if (obj === closest)
+          node.dataset.title =
+            (obj.elite >= 0 ? elites[obj.elite] + " · " : "") +
+            types[obj.kind][0] +
+            (obj.freeze > 0 ? " ❄" : obj.burn ? " 🔥" : "");
+        else delete node.dataset.title;
+      }
       if (!loot)
         node.style.setProperty(
           "--p",
@@ -477,10 +715,10 @@ w.engine.runRenderLoop(() => {
     stick.z + Number(held.has("KeyW")) - Number(held.has("KeyS")),
   );
   if (queued >= 0 && g.action < 0) {
-    if (performance.now() < expires) cast(queued, dir);
+    if (performance.now() < expires) cast(queued, dir, aimDistance);
     queued = -1;
   }
-  if (attack && g.action < 0 && !g.cd[0]) cast(0, dir);
+  if (attack && g.action < 0 && !g.cd[g.data.bar[0]]) cast(0, dir);
   if (frames >= 4 && !count)
     for (let left = dt; left > 0; left -= 1 / 60)
       g.tick(Math.min(left, 1 / 60), moving);
@@ -490,7 +728,12 @@ w.engine.runRenderLoop(() => {
   for (const f of g.fx.splice(0)) {
     w.effect(f);
     if (!test) play(f.id);
-    if (f.id === 7) say("誓印提升　Lv. " + g.data.level);
+    if (f.id === 7)
+      say(
+        "Lv. " +
+          g.data.level +
+          (g.data.level <= 5 ? "　解鎖符文 · 點選「符」" : "　誓印提升"),
+      );
     if (f.value) {
       const n = document.createElement("strong");
       n.textContent = String(f.value);

@@ -1,14 +1,17 @@
-import { Game, spawn, point } from "./game";
+import { Game, spawn, point, roll } from "./game";
 export const tiers = ["低", "中", "高", "極高"];
 export function config(p: URLSearchParams) {
   const n = Number(p.get("stress")),
     q = Number(p.get("q") ?? 1);
+  const mode = p.get("scene") ?? "";
+  const extra = ["barrage", "summon", "cascade", "treasure"].includes(mode);
   return {
-    count: [20, 50, 100].includes(n) ? n : 20,
+    ...(extra ? { mode } : {}),
+    count: extra ? 100 : [20, 50, 100].includes(n) ? n : 20,
     q: tiers[q] ? q : 1,
     api: ["gpu", "gl"].includes(p.get("api")!) ? p.get("api")! : "auto",
     seconds: p.get("seconds") === "600" ? 600 : 60,
-    battle: p.get("scene") === "battle",
+    battle: extra || p.get("scene") === "battle",
     adaptive: p.get("scale") === "auto",
   };
 }
@@ -49,6 +52,7 @@ export class Trial {
   constructor(
     readonly count: number,
     readonly battle: boolean,
+    readonly mode?: string,
   ) {}
   tick(g: Game, dt: number) {
     if (!this.battle) return;
@@ -56,9 +60,28 @@ export class Trial {
       g.random = () =>
         (this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0) /
         4294967296;
+    if (this.elapsed === 0 && this.mode) {
+      if (this.mode === "barrage") {
+        g.data.sockets[7] = [0, 2];
+        g.data.sockets[2] = [0, 1];
+      }
+      if (this.mode === "summon") g.data.sockets[11] = [11, 7];
+      if (this.mode === "cascade") {
+        g.data.sockets[9] = [8, 4];
+        g.data.sockets[3] = [3, 6];
+      }
+    }
     this.elapsed += dt;
     if (g.action < 0) {
-      const next = this.skill % 6;
+      const ids =
+        this.mode === "barrage"
+          ? [7, 2, 8]
+          : this.mode === "summon"
+            ? [11, 0, 3]
+            : this.mode === "cascade"
+              ? [9, 3, 10, 1]
+              : null;
+      const next = ids?.find((i) => !g.cd[i]) ?? (ids ? 0 : this.skill % 6);
       if (!g.cd[next]) {
         g.mp = g.mana;
         if (g.cast(next, next === 5 ? Math.atan2(-g.p.x, -g.p.z) : undefined))
@@ -70,8 +93,19 @@ export class Trial {
       point(Math.sin(this.elapsed) * 0.23, Math.cos(this.elapsed) * 0.23),
     );
     if (g.hp <= 0) g.hp = g.max;
-    if (g.loot.length) {
-      g.loot.length = 0;
+    if (this.mode === "treasure") {
+      while (g.loot.length < 150) {
+        const i = g.loot.length;
+        g.loot.push({
+          x: (i % 15) - 7,
+          z: Math.floor(i / 15) - 5,
+          item: roll(g.random),
+        });
+      }
+      if (g.loot.length > 150) g.loot.splice(0, g.loot.length - 150);
+    }
+    if (g.mobs.length < this.count) {
+      if (this.mode !== "treasure") g.loot.length = 0;
       g.data.level = 1;
       g.data.xp = 0;
       while (g.mobs.length < this.count) {

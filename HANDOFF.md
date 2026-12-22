@@ -46,3 +46,7 @@ iPhone WebGPU 高畫質固定 100 怪，60.02 秒、122 次施放，平均 28.47
 ### 2026-12-22 08:01 台灣 · M01.2 百怪三檔比較
 
 iPhone WebGPU 中畫質固定 100 怪戰鬥，60.03 秒、121 次施放，平均 28.79 FPS、P95 51.0 ms。比高畫質多 0.32 FPS，三檔百怪皆未穩定達到 30 FPS。10 分鐘持續戰鬥待測。詳見 docs/m01.2/QA.md。僅更新文件。
+
+## 2026-12-22 台灣 · M02 / 0.2.0
+
+基準 main 8e344b8，遠端 restore-m012 已核對。「符」或 K 連接 src/main.ts 的配置與獵場入口，src/game.ts 與 src/runes.ts 實作技能、事件及敵人，src/world.ts 接入三段 GLB、攻擊動作和視覺池。保留技能前六項、Boss ID 3、裝備及 v1 存檔契約。請見 docs/m02/QA.md 及 DESIGN.md。先通過 verify 才由 Pages 發布，未執行 M03。真機與持續熱測仍待後續。

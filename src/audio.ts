@@ -7,9 +7,13 @@ export function resume() {
 export function play(id: number) {
   if (!ctx) return;
   const t = ctx.currentTime,
-    f = [385, 116, 1450, 760, 240, 520, 84, 670, 160, 106, 880][id];
+    f = [
+      385, 116, 1450, 760, 240, 520, 84, 670, 160, 106, 880, 72, 611, 935, 166,
+      1250, 321, 83, 1533, 664, 136, 900, 1440, 589, 118,
+    ][id];
   const duration = [
-    0.17, 0.61, 0.29, 0.32, 0.46, 0.3, 0.43, 0.64, 0.09, 0.18, 0.21,
+    0.17, 0.61, 0.29, 0.32, 0.46, 0.3, 0.43, 0.64, 0.09, 0.18, 0.21, 0.59, 0.3,
+    0.44, 0.74, 0.5, 0.83, 0.25, 0.13, 0.12, 0.26, 0.14, 0.46, 0.26, 0.16,
   ][id];
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(0.0001, t);
@@ -20,15 +24,18 @@ export function play(id: number) {
   tone.type = id === 3 ? "sawtooth" : "triangle";
   tone.frequency.setValueAtTime(f * (0.96 + Math.random() * 0.08), t);
   tone.frequency.exponentialRampToValueAtTime(
-    f * ([7, 10, 5].includes(id) ? 2 : 0.24),
+    f * ([7, 10, 5, 13, 16, 23].includes(id) ? 2 : 0.24),
     t + duration,
   );
   tone.connect(gain);
   tone.start();
   tone.stop(t + duration);
   // Strike transients and delayed, inharmonic metal resonances.
-  if (id < 6 || id === 8) {
-    const resonance = [131, 57, 2294, 1280, 185, 536, 0, 0, 965][id];
+  if (id < 6 || id === 8 || (id >= 11 && id <= 16)) {
+    const resonance = [
+      131, 57, 2294, 1280, 185, 536, 0, 0, 965, 0, 0, 64, 874, 525, 134, 1760,
+      259,
+    ][id];
     const count = id === 4 ? 3 : 2;
     for (let k = 0; k < count; k++) {
       const at = t + (id === 4 ? 0.082 : 0.024) * k;
