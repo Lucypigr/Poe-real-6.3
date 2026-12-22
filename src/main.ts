@@ -1,3 +1,5 @@
+import {atlasUI} from "./atlas-ui"
+import {waypoint,saveHero,here,retryRun,regions,titles} from "./atlas"
 import { starmap } from "./starmap";
 import { workshop } from "./workshop";
 import { label, visible } from "./arsenal";
@@ -86,6 +88,7 @@ function save() {
       say("另一分頁已更新存檔，請重新載入");
       return;
     }
+    saveHero(g)
     const next = JSON.stringify(g.data);
     if (next !== lastSave) {
       localStorage.setItem(key, next);
@@ -98,7 +101,7 @@ function save() {
 }
 function enter() {
   const game = new Game(data, save, count);
-  if (!count && (params.has("elite") || params.has("hunt")))
+  if (!count && !game.data.atlas.run && (params.has("elite") || params.has("hunt")))
     game.expedition(params.has("elite"));
   return game;
 }
@@ -436,6 +439,7 @@ function pickup() {
 }
 function retry() {
   if (count) return;
+  retryRun(g)
   data = g.data;
   g = enter();
   refresh();
@@ -503,6 +507,8 @@ function input() {
       e.preventDefault();
       cast(i);
     }
+    if(e.code==="KeyM")el("#realm").click()
+    if(e.code==="KeyF")el("#use").click()
     if (e.code === "KeyT") el("#stars").click();
     if (e.code === "KeyK") book();
     if (e.code === "KeyE") pickup();
@@ -621,6 +627,8 @@ const w = await world(canvas, mode, q, g.mobs.length).catch((e) => {
   el("#loading").append(b);
   throw e;
 });
+if(g.data.atlas.run)await w.loadRealm(g.data.atlas.run.zone)
+const atlas=atlasUI(()=>g,w.loadRealm,dialog,panel,retry,save,()=>writable,say)
 const monitor = test ? lab(w, g, test) : null;
 const gpuTimer = monitor?.gpu ?? new EngineInstrumentation(w.engine);
 if (!monitor) {
@@ -685,8 +693,10 @@ function ui() {
         : g.p.z < 18
           ? "懺悔長廊"
           : "沉鐘聖所";
+  if(g.data.atlas.run)el("#area").textContent=regions[g.data.atlas.run.zone]+" · "+titles[here(g.data.atlas.run).kind]
+  if(!count)atlas.update()
   const king = g.mobs.find((m) => m.kind === 3);
-  el("#boss").hidden = !king || g.p.z < 18;
+  el("#boss").hidden = !king || (!g.data.atlas.run&&g.p.z < 18);
   if (king) {
     el("#boss").textContent =
       "沉鐘之王" +
@@ -798,7 +808,7 @@ let frames = 0,
   dead = 0,
   adjust = 0;
 if (import.meta.env.DEV || params.has("probe"))
-  Object.assign(window, { getGame: () => g, w, readyMs: () => loadMs, sample });
+  Object.assign(window, { getGame: () => g, w, ui, waypoint, readyMs: () => loadMs, sample });
 w.engine.runRenderLoop(() => {
   if (
     panel.open ||
@@ -856,8 +866,8 @@ w.engine.runRenderLoop(() => {
       if (!test) play(70);
       continue;
     }
-    w.effect(f);
-    if (!test) play(f.id);
+    w.effect(f.id===86?{...f,id:7}:f);
+    if (!test) play(f.id>=80?6:f.id);
     if (f.id === 7)
       say(
         "Lv. " +
@@ -885,7 +895,7 @@ w.engine.runRenderLoop(() => {
   if (!test && g.hp > 0)
     ambience(
       g.action < 0 ? Math.hypot(moving.x, moving.z) : 0,
-      g.p.z > 18 && g.mobs.some((m) => m.kind === 3),
+      (g.p.z>18||!!g.data.atlas.run)&&g.mobs.some((m)=>m.kind===3),g.data.atlas.run?.zone,
     );
   const sceneCost = monitor ? performance.now() - renderStart : 0;
   ui();

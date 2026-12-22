@@ -1,3 +1,4 @@
+import {courts} from "./courts"
 import { gripRig } from "./grip";
 import { visible, two } from "./arsenal";
 import { initialScale } from "./perf";
@@ -422,6 +423,7 @@ export async function world(
     if (!mesh.skeleton && !mesh.isAnInstance) mesh.freezeWorldMatrix();
     mesh.isPickable = false;
   }
+  const halls=courts(scene,q,assets,prop,floor,masonry,sky)
   scene.skipPointerMovePicking = true;
   const lights = [0, 1].map(() => {
     const l = new B.PointLight("fire", V.Zero(), scene);
@@ -1282,6 +1284,14 @@ export async function world(
   const etching = engraver(scene, q, life);
   let charging: Game["current"] | undefined;
   function effect({ id, p, a, to }: FX) {
+    if(id>=80&&id<86){
+     const k=id-80
+     etching([6,12,23,10,24,33][k],p,0,a,.7)
+     if(k===4||k===2)vapor(p,k===4?"#90bd34":"#ff641f",a,.35,1.5)
+     if(k===1)needles(p,dark,13,2,.5)
+     if(k===3)needles(p,volt,14,.4,.7)
+     return
+    }
     const skill = imprint(id);
     if (skill >= 0) {
       const center = [3, 5, 8, 9, 10, 24, 27, 33].includes(skill) ? to : p;
@@ -1648,7 +1658,21 @@ export async function world(
   const order: Enemy[] = [];
   const projected = new Set<Enemy>();
   let yaw = 0;
+  let sector: object | undefined;
   function draw(g: Game, dt: number, move: number) {
+    const run=g.data.atlas.run, room=run?.rooms[run.at]
+    if(sector!==room){
+      // A portal is a scene boundary. Do not play old actors' deaths in the next room.
+      for(const f of [...timers]) f(1000)
+      for (const [m,b] of actors) {
+        b.ring.setEnabled(false)
+        b.edge.setEnabled(false)
+        retire(m.kind,b)
+      }
+      actors.clear()
+      for(const ps of emitters){ps.stop();ps.reset()}
+      sector=room
+    }
     time += dt;
     if (g.action >= 0 && charging !== g.current && g.elapsed < g.current.wind) {
       charging = g.current;
@@ -1666,7 +1690,10 @@ export async function world(
     sigils(g);
     for (const f of timers) f(dt);
     const p = g.p;
-    for (const arch of arches) {
+    const realm=halls.update(g.data.atlas.run,p)
+    if(realm?.changed)focus={...p}
+    if(flames.sprites[0]?.isVisible===!!realm)for(const fire of flames.sprites)fire.isVisible=!realm
+    if(!realm)for (const arch of arches) {
       const dz = arch.getBoundingInfo().boundingBox.center.z - p.z;
       arch.setEnabled(dz > 2.5 || dz < -10);
     }
@@ -1678,8 +1705,9 @@ export async function world(
     camera.setTarget(center);
     sun.position = center.subtract(sun.direction.scale(17));
     heroLight.position = pos(p, 3);
-    const close = fires.slice().sort((a, b) => dist(p, a) - dist(p, b));
+    const close = (realm?.fires??fires).slice().sort((a, b) => dist(p, a) - dist(p, b));
     lights.forEach((l, i) => {
+      l.diffuse=realm?.color??hex("#ff7329")
       l.position = pos(close[i], 2.1);
       l.intensity = 29 + 4 * Math.sin(time * 9 + i);
     });
@@ -1966,7 +1994,7 @@ export async function world(
     for (const ps of emitters) ps.emitRate = reduced ? 270 : 440;
   }
   return {
-    engine,
+    engine,loadRealm:halls.load,
     draw,
     effect,
     project,

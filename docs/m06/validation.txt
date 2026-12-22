@@ -1,0 +1,53 @@
+ ✓ tests/atlas.test.ts > 教堂單一分支、導航、戰鬥、事件與戰利品跨室讀回 222ms
+ ✓ tests/atlas.test.ts > '幽燼大教堂' · 入口、戰鬥、換房、擊殺首領與出口 259ms
+ ✓ tests/atlas.test.ts > '亡者墓窟' · 入口、戰鬥、換房、擊殺首領與出口 134ms
+ ✓ tests/atlas.test.ts > '熔獄鍛造所' · 入口、戰鬥、換房、擊殺首領與出口 97ms
+ ✓ tests/atlas.test.ts > '永霜修道院' · 入口、戰鬥、換房、擊殺首領與出口 141ms
+ ✓ tests/atlas.test.ts > '腐月深林' · 入口、戰鬥、換房、擊殺首領與出口 123ms
+ ✓ tests/atlas.test.ts > '裂界禁域' · 入口、戰鬥、換房、擊殺首領與出口 102ms
+ ✓ tests/atlas.test.ts > '被詛咒的寶箱' · 互動、保存、結算與防重領 34ms
+ ✓ tests/atlas.test.ts > '幽魂祭壇' · 互動、保存、結算與防重領 10ms
+ ✓ tests/atlas.test.ts > '失落寶庫' · 互動、保存、結算與防重領 10ms
+ ✓ tests/atlas.test.ts > '異界裂隙' · 互動、保存、結算與防重領 14ms
+ ✓ tests/atlas.test.ts > '古代神龕' · 互動、保存、結算與防重領 3ms
+ ✓ tests/atlas.test.ts > '亡者伏擊' · 互動、保存、結算與防重領 16ms
+ ✓ tests/atlas.test.ts > '流浪商人' · 互動、保存、結算與防重領 8ms
+ ✓ tests/atlas.test.ts > '破碎符印' · 互動、保存、結算與防重領 7ms
+stdout | tests/atlas.test.ts > 10k graph, clearance, door pairs, loot branches, save replay, 18 fallbacks
+{
+  rooms: 116382,
+  min: 9,
+  max: 14,
+  retries: 0,
+  fallbacks: 0,
+  median: 0.04408599999987928,
+  p95: 0.1680319999995845
+}
+ ✓ tests/atlas.test.ts > '幽燼鍛爐' · 互動、保存、結算與防重領 6ms
+ ✓ tests/atlas.test.ts > '菁英囚牢' · 互動、保存、結算與防重領 2ms
+ ✓ tests/atlas.test.ts > '貪婪祭儀' · 互動、保存、結算與防重領 11ms
+ ✓ tests/atlas.test.ts > '時限封印' · 互動、保存、結算與防重領 5ms
+ ✓ tests/atlas.test.ts > 倒數失敗、放棄、解謎錯誤與死亡返家不清空進度 3ms
+ ✓ tests/atlas.test.ts > 危險 0 預警、命中、範圍外安全 5ms
+ ✓ tests/atlas.test.ts > 危險 1 預警、命中、範圍外安全 8ms
+ ✓ tests/atlas.test.ts > 危險 2 預警、命中、範圍外安全 8ms
+ ✓ tests/atlas.test.ts > 危險 3 預警、命中、範圍外安全 3ms
+ ✓ tests/atlas.test.ts > 危險 4 預警、命中、範圍外安全 1ms
+ ✓ tests/atlas.test.ts > 危險 5 預警、命中、範圍外安全 1ms
+ ✓ tests/atlas.test.ts > 10k graph, clearance, door pairs, loot branches, save replay, 18 fallbacks 10484ms
+ ✓ tests/atlas.test.ts > 舊角色兼容、跨區鎖定、未知版本及破損布局不覆蓋 15ms
+ ✓ tests/atlas.test.ts > 快速往返百次，跨室狀態和 10 分鐘探索計時保持一致 543ms
+ ✓ tests/atlas.test.ts > 商人和熔爐材料不足不扣款，保留再次啟動機會 6ms
+ Test Files  13 passed (13)
+      Tests  241 passed (241)
+   Start at  20:04:45
+   Duration  37.95s (transform 2.20s, setup 0ms, import 4.87s, tests 27.99s, environment 2ms)
+
+ ✓ tests/combat.test.ts > death halts casts and retry keeps progress 12ms
+ ✓ tests/combat.test.ts > no wall tunneling 13ms
+ ✓ tests/combat.test.ts > sustains one simulated hour of enemy steering and repeated casts without invalid state 4203ms
+
+ Test Files  1 passed (1)
+      Tests  22 passed (22)
+   Start at  20:05:33
+   Duration  7.76s (transform 1.56s, setup 0ms, import 1.83s, tests 4.91s, environment 0ms)

@@ -1,0 +1,13 @@
+BJS - [19:58:45]: Babylon.js v8.56.2 - WebGL2
+start 0 2391197804 7 entry ms 2584
+win 0 [ 1, 2, 773 ]
+start 1 2127433689 5 entry ms 1277
+win 1 [ 2, 3, 773 ]
+start 2 4038619244 7 entry ms 690
+win 2 [ 3, 4, 767 ]
+start 3 2024747536 5 entry ms 1252
+win 3 [ 4, 5, 788 ]
+start 4 841058522 6 entry ms 1055
+win 4 [ 5, 6, 821 ]
+start 5 2800475644 6 entry ms 524
+win 5 [ 6, 6, 828 ]

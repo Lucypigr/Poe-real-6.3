@@ -126,7 +126,7 @@ function chime(
   o.start(at);
   o.stop(at + length);
 }
-export function ambience(motion: number, boss: boolean) {
+export function ambience(motion: number, boss: boolean,zone=-1) {
   if (!ctx || ctx.state !== "running") return;
   const now = ctx.currentTime;
   if (motion > 0.15 && now >= stride) {
@@ -136,6 +136,11 @@ export function ambience(motion: number, boss: boolean) {
     chime(853 + foot * 77, 626, 0.009, 0.118, 0.024);
   }
   if (now >= room) {
+    if(zone>=0){
+      const root=[98,65,49,147,82,55][zone]
+      chime(root,root*.986,.025,3.2)
+      chime(root*[3,1.51,2,4,2.51,1.07][zone],root*1.51,.016,1.9,.27)
+    }
     room = now + (boss ? 1.46 : 3.55);
     chime(boss ? 61 : 83, boss ? 45 : 81, 0.029, boss ? 1.46 : 4.75);
     chime(boss ? 92 : 124, boss ? 57 : 121, 0.019, boss ? 1.3 : 4.9, 0.14);

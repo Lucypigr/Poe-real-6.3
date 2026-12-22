@@ -1,3 +1,4 @@
+import {blankAtlas,valid as validRun,here,free,clearLine,waypoint,mount,advanceRoom,spoils} from "./atlas"
 import {
   blankStars,
   fee,
@@ -113,7 +114,7 @@ export const spawn = (kind: number, x: number, z: number, elite = -1) => ({
 export type Enemy = ReturnType<typeof spawn>;
 export type FX = { id: number; p: P; to: P; a: number; value?: number };
 export const fresh = () => ({
-  stars: blankStars(),
+  atlas:blankAtlas(),stars: blankStars(),
   profiles: Array<{ bar: number[]; sockets: number[][] } | null>(3).fill(null),
   bar: [0, 1, 2, 3, 4, 5],
   sockets: skills.map(() => [] as number[]),
@@ -179,6 +180,9 @@ export function restore(raw: string) {
   )
     throw Error("符文存檔異常");
   migrate(d);
+ d.atlas??=blankAtlas()
+ if(!Number.isInteger(d.atlas.unlocked)||d.atlas.unlocked<1||d.atlas.unlocked>6||d.atlas.run!==null&&!validRun(d.atlas.run))throw Error("地城進度異常")
+
   d.stars = readStars(d.stars, d.level);
   return d as ReturnType<typeof fresh>;
 }
@@ -263,25 +267,35 @@ export class Game {
   clock = 0;
   current!: Cast;
   onDamage?: (event: Hit) => void;
-  grid = new Map<number, Enemy[]>();
+  // All playable rooms fit the same 100-cell stride. Bias negative world
+  // coordinates into a dense array. Keep the exact cell order for steering.
+  private grid: (Enemy[] | undefined)[] = new Array(5000);
+  private occupied: number[] = [];
   private buckets: Enemy[][] = [];
   private recell() {
-    for (const bucket of this.grid.values()) {
+    const grid = this.grid, keys = this.occupied;
+    for (let i = 0; i < keys.length; i++) {
+      const key = keys[i], bucket = grid[key]!;
       bucket.length = 0;
       this.buckets.push(bucket);
+      grid[key] = undefined;
     }
-    this.grid.clear();
+    keys.length = 0;
     for (const m of this.mobs) {
-      const k = Math.floor(m.x) + Math.floor(m.z) * 100;
-      if (!this.grid.has(k)) this.grid.set(k, this.buckets.pop() ?? []);
-      this.grid.get(k)!.push(m);
+      const k = 1050 + Math.floor(m.x) + Math.floor(m.z) * 100;
+      let bucket = grid[k];
+      if (!bucket) {
+        keys.push(k);
+        grid[k] = bucket = this.buckets.pop() ?? [];
+      }
+      bucket.push(m);
     }
   }
   private near(p: P, r: number) {
     const list: Enemy[] = [];
     for (let x = Math.floor(p.x - r); x <= p.x + r; x++)
       for (let z = Math.floor(p.z - r); z <= p.z + r; z++) {
-        const bucket = this.grid.get(x + z * 100);
+        const bucket = this.grid[1050 + x + z * 100];
         if (bucket)
           for (const m of bucket) if (m.hp > 0 && dist(m, p) < r) list.push(m);
       }
@@ -342,6 +356,7 @@ export class Game {
       (id < 6 ? 1 + this.stats[10 + id] / 50 : 1)
     );
   }
+  get blessing(){const run=this.data.atlas.run;return run&&run.duration>0?run.buff:0}
   spec(id: number): Cast {
     const rs = this.data.sockets[id],
       has = (r: number) => rs.includes(r),
@@ -383,7 +398,7 @@ export class Game {
         (1 + this.stats[53] / 100) *
         (has(4) ? 1.35 : 1) *
         (has(5) ? 0.75 : 1),
-      power:
+      power:(this.blessing===1?1.35:1)*
         (this.cores.has(10) && pay * cost > 0 ? 1.22 : 1) *
         (this.cores.has(8) && tags[id].includes("minion") ? 0.85 : 1) *
         (this.cores.has(9) && id === 29 ? 1.75 : 1) *
@@ -470,6 +485,7 @@ export class Game {
           [0, 4, 21],
           [3, 0, 28],
         ].map(([k, x, z]) => spawn(k, x, z));
+ if(!count)mount(this)
   }
   private chosen = new Set<number>();
   cores = new Set<number>();
@@ -589,6 +605,16 @@ export class Game {
     return item;
   }
   move(p: P, a: number, r: number) {
+    if(this.data.atlas.run){
+    const room=here(this.data.atlas.run),size="kind" in p&&p.kind===3?.85:.48
+    const n=Math.max(1,Math.ceil(Math.abs(r)/.17))
+    for(let i=0;i<n;i++){
+     const q=step(p,a,r/n)
+     if(free(room,q.x,p.z,size))p.x=q.x
+     if(free(room,p.x,q.z,size))p.z=q.z
+    }
+    return
+    }
     const q = step(p, a, r),
       z = Math.max(-7, Math.min(map.end, q.z));
     if (Math.abs(q.x) <= map.width(z)) p.z = z;
@@ -1071,6 +1097,10 @@ export class Game {
         d -= 0.4
       ) {
         const by = Math.min(d, 0.4);
+        if(this.data.atlas.run){
+         const q=step(s,s.a,by)
+         if(!free(here(this.data.atlas.run),q.x,q.z)){s.left=0;break}
+        }
         this.move(s, s.a, by);
         s.left -= by;
         s.travel += by;
@@ -1317,6 +1347,7 @@ export class Game {
   }
   private hurt(m: Enemy, at: P, r: number, power: number) {
     if (!this.hp || this.immune > 0 || dist(this.p, at) >= r) return;
+    if(this.data.atlas.run)power*=(1+this.data.atlas.run.tier*.18+this.data.atlas.run.zone*.04)*(this.blessing===2?.68:1)
     if (this.guard && this.guard.end >= this.clock) {
       const c = this.guard.c;
       this.guard = undefined;
@@ -1801,6 +1832,7 @@ export class Game {
     )
       this.emit(70, m);
     reward(this.data, m.kind, m.elite, this.random);
+    if(this.data.atlas.run&&!m.child)spoils(this,m)
     this.mp = Math.min(this.mana, this.mp + s[90]);
     this.hp = Math.min(this.max, this.hp + s[91]);
     if (s[92]) this.ward(s[92]);
@@ -1811,7 +1843,7 @@ export class Game {
       this.hp = this.max;
       this.emit(7, this.p);
     }
-    if (m.kind === 3) {
+    if (m.kind === 3&&!this.data.atlas.run) {
       this.won = true;
       this.data.wins++;
     }
@@ -1923,6 +1955,11 @@ export class Game {
     this.immune -= dt;
     this.hit -= dt;
     this.clock += dt;
+    if(this.data.atlas.run){
+     advanceRoom(this,dt)
+     if(!this.hp)return
+     if(this.blessing===3)this.hp=Math.min(this.max,this.hp+dt*6)
+    }
     this.chill -= dt;
     for (let i = 0; i < this.cd.length; i++)
       this.cd[i] = Math.max(0, this.cd[i] - dt);
@@ -2026,6 +2063,11 @@ export class Game {
         }
         continue;
       }
+      const room=this.data.atlas.run&&here(this.data.atlas.run)
+      if(room&&!clearLine(room,m,this.p,boss?.85:.48)){
+        const goal=waypoint(room,m,this.p,boss?.85:.48)
+        m.a=angle(m,goal);m.state="繞行";this.move(m,m.a,Math.min(stride,dist(m,goal)));continue
+      }
       if (d > (boss ? 10 : 8) && (!m.alert || d > 11)) {
         m.alert = false;
         m.state = "巡邏";
@@ -2084,12 +2126,12 @@ export class Game {
         t.ai += now - stamp;
         stamp = now;
       }
-      const key = Math.floor(m.x) + Math.floor(m.z) * 100;
+      const key = 1050 + Math.floor(m.x) + Math.floor(m.z) * 100;
       for (const offset of offsets) {
-        const bucket = this.grid.get(key + offset);
+        const bucket = this.grid[key + offset];
         if (bucket)
           for (const n of bucket)
-            if (n.hp > 0 && n !== m && dist(n, m) < 0.92)
+            if (n.hp > 0 && n !== m && (n.x-m.x)**2 + (n.z-m.z)**2 < 0.92**2)
               this.move(m, angle(n, m), dt * 1.6);
       }
       if (t) {

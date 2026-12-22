@@ -118,3 +118,9 @@ M04 [fee0c15](https://github.com/Lucypigr/Poe-real-6.3/commit/fee0c15f56c99170d4
 ### 正式發布核對
 
 [92c3de5](https://github.com/Lucypigr/Poe-real-6.3/commit/92c3de5c25727ce38263ca395105f3fb9d5dac43) 已經 [51143080120](https://github.com/Lucypigr/Poe-real-6.3/actions/runs/51143080120) 部署。正式 revision、HTML、兩份 JS、CSS、chapel.env、nave.webp 和 Votary.glb 均相符。CI 211/211，通關、讀檔、重挑、搖桿與瞄準、多指取消、32 件背包滑動換裝通過。工作流名稱沿用 M02，實際依 SHA 辨識。[效能對照](docs/m05/PERF.md) · [Notion 待貼紀錄](docs/m05/NOTION.md)。後續只提交文件。下一次真機驗收建議先測星脈拖曳、核心定位和儲存重載，再測效能試煉。保留 M05 範圍。
+
+## 2026-12-23 M06 0.6.0
+
+從 main a796ac8、Pages 程式 92c3de5 接續。入口「境」或 M，互動按 F。生成、門、碰撞、事件、導引及資料快照在 src/atlas.ts，遊戲接線在 game.ts 和 main.ts，地圖 UI 在 atlas-ui.ts，渲染分區在 courts.ts 與 world.ts。勿變更既有技能、裝備、星脈 ID 或直接用新生成器重建舊實例。舊角色無 atlas 時補預設值，未知實例版本拒絕覆寫。
+
+執行 npm ci、npm test、npm run build，再以靜態站 BASE 執行 scripts/pilgrim.mjs 與 scripts/voyage.mjs。測試角色及證據範圍見 docs/m06。第一次試玩發現安全區播放舊敵人死亡動畫，已按區域回收並複核。北牆留出側龕，深林粒子改用透明混合。仍待 iPhone 和 Android 真機、完整長時間硬體觀測與美術評核。未進入 M07。

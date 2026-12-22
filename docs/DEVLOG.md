@@ -128,3 +128,7 @@ M04 [fee0c15](https://github.com/Lucypigr/Poe-real-6.3/commit/fee0c15f56c99170d4
 新增雙向星圖、配點與重置確認、專精階段、五格草稿、重複讀檔修復和百怪星脈試煉。TypeScript、Vite 與本機 Vitest 211/211 通過。使用 [固定戰鬥紀錄](m05/battles.csv) 檢查 108 場首領與怪群。三種百怪壓測分別完整模擬 3600 步。保留 M04 技能與裝備值，沒有新增付費依賴或改動渲染器。
 
 [92c3de5](https://github.com/Lucypigr/Poe-real-6.3/commit/92c3de5c25727ce38263ca395105f3fb9d5dac43) 已上線。GitHub Actions 51143080120 驗證及 Pages 部署成功，正式版本與指定靜態檔均已核對。新增七份 60 秒 [SwiftShader 報告](m05/PERF.md)。仍需真機測試。Notion 專案頁未能辨識，已保留可貼增量。
+
+## 2026-12-23 台灣 · M06 0.6.0 遠征
+
+新增六區、三難度、48 房模組、12 個房內事件、六類環境傷害、迷霧地圖、支路和紀錄。主線首領連動解鎖、經驗、天賦與主題額外掉落。保留 M05、Babylon.js 8.56.2、WebGPU 和 WebGL 2。程式使用場景分房及非同步預建。實測 [M06 紀錄](m06/) 涵蓋 10,000 Seed、18 組備援、六區控制戰鬥與存檔往返。軟體渲染資料不能評估 iPhone 熱穩定性。

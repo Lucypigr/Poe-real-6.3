@@ -102,3 +102,20 @@ npm run build
 ## M05 · 2026-12-23
 
 裂界星脈的六域徽記、切面寶石、輻射星冠、星軌與框線由本專案以 SVG 路徑和 CSS 漸層原創繪製，見 src/starmap.ts、src/starmap.css。使用瀏覽器既有字型。戰鬥追加效果沿用已有授權紀錄的 M03.1 素材。本次沒有新增外部模型、字型、付費 API 或外部素材授權。
+
+## M06 · 2026-12-23
+
+Poly Haven [CC0](https://polyhaven.com/license) 允許修改、商用及隨遊戲散布，不要求署名。以下各取 1k JPG 的 diff、nor_gl、arm。來源檔 SHA-256 固定於 scripts/realms.json。
+
+| 區域 | 地面材質 | 作者 |
+|---|---|---|
+| 幽燼大教堂 | [Stone Floor](https://polyhaven.com/a/stone_floor) | Dimitrios Savva |
+| 亡者墓窟 | [Mixed Rock Tiles](https://polyhaven.com/a/mixed_rock_tiles) | Dimitrios Savva |
+| 熔獄鍛造所 | [Metal Plate](https://polyhaven.com/a/metal_plate) | Rob Tuytel |
+| 永霜修道院 | [Snow 02](https://polyhaven.com/a/snow_02) | Rob Tuytel |
+| 腐月深林 | [Forest Floor](https://polyhaven.com/a/forest_floor) | eye-candy.xyz |
+| 裂界禁域 | [Dark Rock](https://polyhaven.com/a/dark_rock) | Amal Kumar |
+
+在庫根目錄執行 `python scripts/courts.py`（NumPy、Pillow、curl）。下載、驗證及混合區域徽紋與風化邊界，輸出 court0～5 每區四張 WebP，包括 UV2 邊緣遮蔽。這是解析式近似，未做全場景光追 GI。
+
+`blender -b -t 2 -P scripts/realms.py` 在 Blender 4.3.2 重建 Sanctum0～5.glb。尖塔花窗、骨龕、齒輪鍛爐、冰晶、菌根與裂界星盤為本作原創，沿用 scripts/nave.py 的建模函式與頂點光照。地圖、預警刻印、天候、環境音由程式製作。原有牆體、石棺、火把、角色及 IBL 延用上列來源與條款。無新增付費或第三方生成服務。

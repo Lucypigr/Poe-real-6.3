@@ -12,7 +12,7 @@ type Config = ReturnType<typeof config>;
 export function setup(c: Config) {
   document.body.classList.add("lab");
   get("loading").innerHTML =
-    `<form id="choose"><small>RIFT　/　M05</small><h1>效能試煉</h1>
+    `<form id="choose"><small>RIFT　/　M06</small><h1>效能試煉</h1>
  <input type="hidden" name="perf" value="run">
  <label>渲染後端<select name="api">${options(["自動", "WebGL 2", "WebGPU"], ["auto", "gl", "gpu"])}</select></label>
  <label>畫質<select name="q">${options(tiers, ["0", "1", "2", "3"])}</select></label>
@@ -248,7 +248,7 @@ export function lab(w: Awaited<ReturnType<typeof world>>, g: Game, c: Config) {
     out.textContent = `${api} · ${size} · ${progress}　${g.mobs.length} 隻\n即時 ${(1000 / dt).toFixed(1)}　平均 ${meter.fps.toFixed(1)} FPS　P95 ${percent} ms　DC ${calls}`;
     copy.removeAttribute("disabled");
     report = [
-      "裂界 M05 · " + new Date().toISOString(),
+      "裂界 M06 · " + new Date().toISOString(),
       navigator.userAgent,
       job >= 0
         ? "星脈 · " + jobs[job] + " · " + g.data.stars.ids.length + " 點"

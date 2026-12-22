@@ -121,6 +121,8 @@ it("full dungeon, loot, gear, level, boss reward and next circuit", () => {
       for (const id of [1, 3, 2, ...(near ? [4, 0] : [])])
         if (g.cast(id)) break;
     g.tick(1 / 60, point(0, near ? 0 : 1));
+    // Inspect the boss drop before pickup. An incompatible offhand stays in the bag.
+    if (g.won) break;
     if (g.pickup()) g.equip(g.data.bag.length - 1);
   }
   expect(g.won).toBe(true);
@@ -129,6 +131,14 @@ it("full dungeon, loot, gear, level, boss reward and next circuit", () => {
     g.loot.some((l) => l.item.tier === 3) ||
       g.data.gear.some((it) => it?.tier === 3),
   ).toBe(true);
+  const prize = g.loot.find((l) => (l.item.unique ?? -1) >= 18)!.item;
+  expect(prize.tier).toBe(3);
+  if (g.pickup()) g.equip(g.data.bag.length - 1);
+  expect(
+    [...g.data.bag, ...g.data.gear, ...g.loot.map((l) => l.item)].filter(
+      (i) => i === prize,
+    ),
+  ).toHaveLength(1);
   const next = new Game(restore(JSON.stringify(g.data)));
   expect(next.mobs.length).toBe(9);
   expect(next.data.wins).toBe(1);
@@ -164,7 +174,10 @@ it("sustains one simulated hour of enemy steering and repeated casts without inv
       g.mobs = Array.from({ length: 20 }, (_, j) =>
         spawn(j % 4, (j % 5) - 2, Math.floor(j / 5)),
       );
-    g.tick(1 / 30, deaths ? point(Math.sin(i / 27), Math.cos(i / 27)) : point());
+    g.tick(
+      1 / 30,
+      deaths ? point(Math.sin(i / 27), Math.cos(i / 27)) : point(),
+    );
     g.fx.length = 0;
     g.loot.length = 0;
     if (i % 300 === 0) {
