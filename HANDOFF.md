@@ -114,3 +114,7 @@ M04 [fee0c15](https://github.com/Lucypigr/Poe-real-6.3/commit/fee0c15f56c99170d4
 ## 2026-12-23 · M05 0.5.0
 
 從 0a94dc4 接續，原 M04 正式程式 40e9041。右上「星」或 T 進入星脈，專精頁套用當級規劃，技能書另選同名流派。已實作六域 180 節點、12 核心、12 專精三階、5 份規劃，測試程式見 tests/stars.test.ts 與 scripts/stars.mjs。保留存檔鍵 rift-oath.m01、舊版技能欄、M04 經濟及清晰度。不要重排節點。驗收詳見 [M05 紀錄](docs/m05/README.md)。iPhone Safari、Android 真機待驗。Notion 尚無可核對的開發紀錄頁。
+
+### 正式發布核對
+
+[92c3de5](https://github.com/Lucypigr/Poe-real-6.3/commit/92c3de5c25727ce38263ca395105f3fb9d5dac43) 已經 [51143080120](https://github.com/Lucypigr/Poe-real-6.3/actions/runs/51143080120) 部署。正式 revision、HTML、兩份 JS、CSS、chapel.env、nave.webp 和 Votary.glb 均相符。CI 211/211，通關、讀檔、重挑、搖桿與瞄準、多指取消、32 件背包滑動換裝通過。工作流名稱沿用 M02，實際依 SHA 辨識。[效能對照](docs/m05/PERF.md) · [Notion 待貼紀錄](docs/m05/NOTION.md)。後續只提交文件。下一次真機驗收建議先測星脈拖曳、核心定位和儲存重載，再測效能試煉。保留 M05 範圍。

@@ -1,0 +1,16 @@
+裂界 M05 · 2026-12-22T19:09:42.352Z
+Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36
+星脈 · 幽冥領主 · 30 點
+Babylon 8.56.2 · seed 1101 · 已施放 3 次
+已完成 · 16 frames · 61.12s · 前景中斷 無
+WebGL 2 / 中 / 固定 / 標準 / 100 隻 / summon
+CSS 844×390 / DPR 1 / render 715×330
+FPS 0.26 / P95 5885.7 ms / avg 3820.01 ms
+CPU ms 992.456 / GPU ms 3160.149 (7 samples)
+Draw Calls 273.125 / Active Meshes 495.688 / 三角面估計 (indices÷3) 672273.125
+骨架 147 / active bones 2889.000 / 材質 58 / 粒子 336.000 / 在場投射物、區域及召喚 5.125
+CPU ms 場景 777.713（含動畫 27.044、透明階段 144.819、粒子 155.400、陰影 6.837、後製 0.000）
+CPU ms 玩家與技能 7.919 / 敵人 AI 與命中 6.019 / 空間格與分離碰撞 8.550
+JS heap 91.1 MiB → 210.4 MiB / GPU memory N/A
+紋理 43 → 187 / 峰值召喚 8、掉落 0、投射 0
+Shadow 1024 / post passes 0.000

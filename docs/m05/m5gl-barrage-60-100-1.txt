@@ -1,0 +1,16 @@
+裂界 M05 · 2026-12-22T19:08:04.344Z
+Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36
+星脈 · 星痕獵手 · 30 點
+Babylon 8.56.2 · seed 1101 · 已施放 4 次
+已完成 · 16 frames · 61.78s · 前景中斷 無
+WebGL 2 / 中 / 固定 / 標準 / 100 隻 / barrage
+CSS 844×390 / DPR 1 / render 715×330
+FPS 0.26 / P95 5539.3 ms / avg 3861.52 ms
+CPU ms 1099.275 / GPU ms 2930.162 (6 samples)
+Draw Calls 605.000 / Active Meshes 860.313 / 三角面估計 (indices÷3) 748645.625
+骨架 170 / active bones 3391.500 / 材質 72 / 粒子 328.000 / 在場投射物、區域及召喚 29.563
+CPU ms 場景 851.344（含動畫 28.087、透明階段 250.731、粒子 151.600、陰影 6.406、後製 0.000）
+CPU ms 玩家與技能 4.588 / 敵人 AI 與命中 1.937 / 空間格與分離碰撞 2.194
+JS heap 92.2 MiB → 254.1 MiB / GPU memory N/A
+紋理 43 → 210 / 峰值召喚 0、掉落 0、投射 22
+Shadow 1024 / post passes 0.000

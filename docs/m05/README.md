@@ -39,3 +39,11 @@ preset 0–11 依專精頁順序。12–17 依序為鐵誓混逐星、逐星混�
 [星脈全圖](stars.jpg) · [定位核心](node.jpg) · [專精三階](specialty.jpg) · [戰鬥取樣](quake.jpg) · [觸控與施放紀錄](touch.txt)
 
 測試使用瀏覽器的真實觸控事件與 UI，戰鬥以受控敵人和固定步長執行。停用自動繪製後，手動繪製的 3D 戰鬥截圖不反映 HUD 每幀刷新結果。JOB 行依序為專精索引、技能 ID 與整場收到的傷害事件數，程式另檢查至少一筆來自主力技能。五個收藏均經重新載入核對。
+
+## 正式驗收
+
+[正式遊戲](https://lucypigr.github.io/Poe-real-6.3/?v=92c3de5) · [手機試煉](https://lucypigr.github.io/Poe-real-6.3/?perf=1) · [程式 92c3de5](https://github.com/Lucypigr/Poe-real-6.3/commit/92c3de5c25727ce38263ca395105f3fb9d5dac43) · [CI 與部署](https://github.com/Lucypigr/Poe-real-6.3/actions/runs/51143080120)
+
+本機以 API=gl 和 API=gpu 各跑一次 scripts/stars.mjs，兩次都通過觸控平移縮放、搜尋、取消、十二主職套用與主力施放、五格存讀。Babylon 日誌確認 WebGL2 及 WebGPU1 engine。[WebGPU 觸控紀錄](webgpu.txt) · [WebGPU 戰鬥取樣](quake-gpu.jpg) · [七組 WebGL 2 效能對照](PERF.md)。兩個後端均為 Chromium 軟體渲染。
+
+遠端 211/211，六招地城通關、重載、重試、多指同時移動與施放、取消、32 件裝備捲動換裝、握持和資源池檢查成功。Pages revision 與產物已回讀核對。工作流仍有既有 Node 20 actions 相容提示。iPhone Safari、Android、硬體 GPU、長期經濟和實際玩家體感未驗收。Notion 尚無能核對的專案頁，[待貼紀錄](NOTION.md)。
