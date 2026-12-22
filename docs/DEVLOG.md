@@ -112,3 +112,7 @@ M03 觸控回歸發現替換已填符文後選取跳到下一槽，導致立即�
 ### 2026-12-23 台灣｜正式站核對
 
 M04 [fee0c15](https://github.com/Lucypigr/Poe-real-6.3/commit/fee0c15f56c99170d4eec00e42537a2279fa59d3) 已由 [Actions 51102175291](https://github.com/Lucypigr/Poe-real-6.3/actions/runs/51102175291) 發布至 [GitHub Pages](https://lucypigr.github.io/Poe-real-6.3/?v=fee0c15)。遠端 172/172 通過，六招通關、重載、重挑、搖桿同時瞄準與取消、32 件滑動換裝、掛件和物件池檢查成功。revision.txt 對應完整 SHA。入口、兩份 JS、CSS、chapel.env、nave.webp、Votary.glb 逐位元組與本機 dist 一致。後續證據提交只改文件，不重新發布。Actions 提示既有 Node 20 actions 由 Node 24 代跑，後續維護時留意。
+
+## 2026-12-23 台灣｜M04 補驗
+
+新增 24 組傳奇器飾與 4 組副手副本。修正左手握點、雙手接觸、單手裂刃時序及未使用部件進入主角投影清單。補驗舊檔交易中斷、分解循環及掉落機率。從 [測試與近照](m04/rig/README.md) 查看每把武器的量測與畫面。

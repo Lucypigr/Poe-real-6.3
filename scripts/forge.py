@@ -406,10 +406,109 @@ def armoury():
         part("Left"+str(b))
         source=parts[['Oath','Gavel'][b] if b<2 else 'Vestige'+str(b)]
         for v,c in zip(source[0],source[2]):
-            vertices.append((bind[idx[6]]@np.linalg.inv(bind[idx[12]])@np.append(v,1.))[:3])
-            weights.append([idx[6],0,0,0])
+            vertices.append((bind[idx[5]]@np.linalg.inv(bind[idx[12]])@np.append(v,1.))[:3])
+            weights.append([idx[5],0,0,0])
             colors.append(c)
         faces.extend(source[1])
+
+
+# Relic furniture. Socket-local tips use the same bind transform as their haft.
+def heirlooms():
+    gems=[(1,.43,.035),(.95,.02,.08),(.59,.39,1),(.23,.69,1),(.28,.97,1),
+          (1,.16,.015),(.48,1,.09),(.97,.014,.07),(.35,1,.72),(.19,.84,.98),(.84,.21,1),(1,.69,.21)]
+    for u in range(24):
+        part('Heir'+str(u))
+        gem=gems[u//2]
+        trim=steel if u in (2,3,6,8,9,16,17,23) else brass
+        def rod(a,b,r=.018,c=trim,t=.004,j=12):
+            def xyz(p):return (bind[idx[j]]@[*p,1])[:3]
+            pin(j,xyz(a),xyz(b),r,c,t)
+        def rose(j,o,r,n,local=False):
+            x,y,z=o
+            def at(k,s):return [x+r*s*cos(2*pi*k/n),y+r*s*sin(2*pi*k/n),z]
+            for k in range(n):
+                line=rod if local else pin
+                if local:
+                    rod(at(k,.72),at(k+1,.72),.013,trim,.013,j)
+                    rod(at(k,.6),at(k+.22,1),.021,gem,.002,j)
+                else:
+                    pin(j,at(k,.72),at(k+1,.72),.014,trim)
+                    pin(j,at(k,.56),at(k+.22,1),.023,gem,.002)
+            shell(j,x,y,z,r*.31,r*.38,.046,gem,7,local)
+        if u==0: # ram teeth
+            for s in (-1,1):
+                for y in (.61,.72,.83):
+                    rod((s*.28,y,0),(s*.48,y+.06,0),.062,brass)
+                rose(12,(0,.714,s*.155),.161,6,True)
+        elif u in (2,12,14):
+            length={2:.665,12:.61,14:1.24}[u]
+            for s in (-1,1):
+                for k in range({2:2,12:3,14:1}[u]):
+                    rod((s*.085,.17+.047*k,0),(s*(.18+.037*k),.45-.045*k,.01),.036,trim)
+                rod((0,.21,s*.037),(0,length*.93,s*.015),.017,gem)
+            rose(12,(0,.17,.063),.099,4+u%3,True)
+        elif u==4:
+            for s in (-1,1):
+                rose(12,(.11,.48*s,0),.134,5,True)
+                for k in range(4):
+                    rod((.07,s*(.52+k*.075),0),(.36-k*.05,s*(.73+k*.077),0),.032,steel)
+        elif u in (6,8,10,16):
+            h=.83 if u==8 else 1.11
+            rose(12,(0,h,.037),.225,{6:4,8:6,10:9,16:7}[u],True)
+            for s in (-1,1):
+                if u==6:
+                    for a,b in zip([(.21,.08),(.34,.26),(.24,.23)],[(.34,.26),(.24,.23),(.36,.49)]):
+                        rod((s*a[0],h+a[1],0),(s*b[0],h+b[1],0),.033,gem,.015)
+                elif u==16:
+                    for k in range(3):
+                        rod((.16*s,h-.052*k,0),(.34*s,h-.12*k,.04),.044,bone)
+                    shell(12,s*.05,h+.05,.156,.026,.036,.02,black,7,True)
+                else:
+                    for k in range(3):
+                        rod((s*(.03+k*.057),h+.118,0),(s*(.05+k*.10),h+(.46 if u==8 else .37)-.075*k,.045),.045,gem if k!=1 else brass)
+        elif u in (1,11,3):
+            for s in (-1,1):
+                j=9 if s>0 else 16
+                if u==3:
+                    j=7 if s>0 else 14
+                    for k in range(3):
+                        rod((0,.02,.06),(.105*(k-1),-.23,.13),.035,steel,.005,j)
+                    shell(j,0,0,.084,.05,.045,.022,gem,7,True)
+                else:
+                    for k in range(4):
+                        pin(j,[s*(.26+.04*k),1.50,.04],[s*(.32+.088*k),1.79-.055*k,-.098],.066,trim if k%2 else gem,.004)
+            if u!=3:rose(20,(0,1.36,.232),.15,6 if u==1 else 9)
+        elif u in (9,23):
+            for k in range(-3,4):
+                pin(18,[k*.05,1.74,.098],[k*(.081 if u==9 else .11),1.94+(.15-.043*abs(k))*(1 if u==9 else -1),.071],.04,gem if k%2 else trim,.002)
+            rose(18,(0,1.776,.191),.093,5)
+        elif u==22:
+            rose(6,(.9,1.41,.43),.30,8)
+            for s in (-1,1):
+                pin(6,[.9+s*.22,1.49,.33],[.9+s*.34,1.99,.27],.069,steel,.005)
+        elif u in (18,21):
+            for k in range(6):
+                a=k*pi/3
+                rod((.103*cos(a),.08,.103*sin(a)),(.238*cos(a),.36+.08*(k%2),.238*sin(a)),.032,gem,.004,6)
+            rose(6,(0,.24,.146),.215,4 if u==21 else 8,True)
+        else:
+            # Signets project a heraldic clasp on the back of the mantle.
+            signet=u in (5,17,19,20)
+            center=(0,1.343,-.353) if signet else (0,1.26,.257)
+            rose(20,center,.193 if signet else .145,{5:5,7:4,13:7,15:3,17:8,19:6,20:4}[u])
+            for s in (-1,1):
+                for k in range(u%3+1):
+                    z=center[2]
+                    pin(20,[s*.064,center[1],z],[s*(.119+.048*k),center[1]-.183+.05*k,z+(-.061 if signet else 0)],.022,trim,.004)
+        if u in (2,8,12,14):
+            source=parts['Heir'+str(u)]
+            part('Twin'+str(u))
+            transfer=bind[idx[5]]@np.linalg.inv(bind[idx[12]])
+            for v,c in zip(source[0],source[2]):
+                vertices.append((transfer@np.append(v,1.))[:3])
+                weights.append([idx[5],0,0,0])
+                colors.append(c)
+            faces.extend(source[1])
 
 def export(name):
     doc.update(meshes=[],materials=[dict(name='Chased iron',pbrMetallicRoughness=dict(metallicFactor=.35,roughnessFactor=.414),doubleSided=False)],scenes=[dict(nodes=[0])],scene=0)
@@ -446,7 +545,7 @@ for kind,name in enumerate(['Husk','Shade','Cantor','Vesper','Votary']):
     doc,raw=copy.deepcopy(base),binary.copy()
     suit(kind)
     vestment(10 if kind==4 else kind)
-    if kind==4:gestures();armoury()
+    if kind==4:gestures();armoury();heirlooms()
     export(name)
 
 # Bake the three skinned distances into the same GLB, retaining hand and mantle weights.

@@ -100,3 +100,7 @@ Lucypigr/Poe-real-6.3 main，舊程式基準 327fe57。B 開啟行囊，進幽�
 ### 2026-12-23 台灣｜正式站核對
 
 M04 [fee0c15](https://github.com/Lucypigr/Poe-real-6.3/commit/fee0c15f56c99170d4eec00e42537a2279fa59d3) 已由 [Actions 51102175291](https://github.com/Lucypigr/Poe-real-6.3/actions/runs/51102175291) 發布至 [GitHub Pages](https://lucypigr.github.io/Poe-real-6.3/?v=fee0c15)。遠端 172/172 通過，六招通關、重載、重挑、搖桿同時瞄準與取消、32 件滑動換裝、掛件和物件池檢查成功。revision.txt 對應完整 SHA。入口、兩份 JS、CSS、chapel.env、nave.webp、Votary.glb 逐位元組與本機 dist 一致。後續證據提交只改文件，不重新發布。Actions 提示既有 Node 20 actions 由 Node 24 代跑，後續維護時留意。
+
+## 2026-12-23 台灣｜M04 裝備補驗
+
+程式基準 8acf13c，前次正式程式 fee0c15。保留存檔鍵及所有數值。scripts/forge.py 更新主角模型，src/grip.ts 控制持武器的上肢，src/world.ts 選取器飾與陰影投射者。見 [逐武器核對](docs/m04/rig/README.md)。本機 npm run build、11 套 175 項通過，100000 件生成、305 組回收及 44 組武器動作。後續仍須區別 SwiftShader 與手機真機數據。範圍止於 M04。

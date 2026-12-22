@@ -1,4 +1,5 @@
-import { visible } from "./arsenal";
+import { gripRig } from "./grip";
+import { visible, two } from "./arsenal";
 import { initialScale } from "./perf";
 import { lightingBudget } from "./budget";
 import { engraver, imprint } from "./engraving";
@@ -353,9 +354,10 @@ export async function world(
   for (const x of [-2, 2]) prop("candle_triple", x, 1.2, 32, 1);
   // Unarmed effigies with chipped plinths
   for (const x of [-5, 5]) {
-    const k = assets
-      .get("Votary")!
-      .instantiateModelsToScene(undefined, true, { doNotInstantiate: true });
+    const k = assets.get("Votary")!.instantiateModelsToScene(undefined, true, {
+      doNotInstantiate: true,
+      predicate: (node) => !/^(Vestige|Heir|Twin)\d+$/.test(node.name),
+    });
     const root = k.rootNodes[0] as B.TransformNode;
     root.position.set(x, 0.7, 7);
     root.scaling.scaleInPlace(1.59);
@@ -474,7 +476,7 @@ export async function world(
         m.setEnabled(false);
         continue;
       }
-      if (!m.name.startsWith("Rank")) shadows?.addShadowCaster(m);
+      if (!m.name.startsWith("Rank") && n !== 10) shadows?.addShadowCaster(m);
       m.receiveShadows = true;
     }
     const parts = root.getChildMeshes();
@@ -502,13 +504,27 @@ export async function world(
       flare.material = glow;
       flare.setEnabled(false);
     }
+    const relicParts = parts.filter((m) => /^(Heir|Twin)\d+$/.test(m.name));
     let worn = -1;
     const adornments = parts.filter((m) => /^(Vestige|Left)\d+$/.test(m.name));
     let outfit = "";
     const equip = (base: number, gear?: Game["data"]["gear"]) => {
-      const look = gear?.map((i) => i?.base).join(",") ?? "-";
+      const look =
+        gear
+          ?.map((i) => (i ? i.base + "-" + (i.unique ?? "") : ""))
+          .join(",") ?? "-";
       if (look !== outfit) {
         outfit = look;
+        for (const m of relicParts) {
+          const twin = m.name.startsWith("Twin");
+          const id = Number(m.name.slice(4));
+          m.setEnabled(
+            !!gear?.some(
+              (it, j) =>
+                it?.unique === id && twin === (j === 6 && it.base < 34),
+            ),
+          );
+        }
         for (const m of adornments)
           m.setEnabled(
             m.name.startsWith("Left")
@@ -526,7 +542,21 @@ export async function world(
         m.setEnabled(m.name === ["Oath", "Gavel", "Reaper"][base]),
       );
     };
-    equip(0);
+    const activeShadows = new Set<B.AbstractMesh>();
+    function dress(base: number, gear?: Game["data"]["gear"]) {
+      const was = outfit;
+      equip(base, gear);
+      if (n !== 10 || !shadows || was === outfit) return;
+      for (const m of parts) {
+        if (m.isEnabled(false) && !activeShadows.has(m)) {
+          shadows.addShadowCaster(m, false);
+          activeShadows.add(m);
+        }
+        if (!m.isEnabled(false) && activeShadows.delete(m))
+          shadows.removeShadowCaster(m, false);
+      }
+    }
+    dress(0);
     const shadow = disc(scale * 0.83, shade),
       ring = disc(1, warning),
       edge = tube(circle(1, 0), 0.024, warnEdge);
@@ -564,7 +594,7 @@ export async function world(
       tier,
       play,
       details,
-      equip,
+      equip: dress,
       flare,
       stop() {
         current?.stop();
@@ -600,6 +630,14 @@ export async function world(
   // Project the actual weighted sole vertices, including during clip blending.
   // Only the rendered root moves. The physics position and dash arc stay intact.
   const body = hero.root.getChildMeshes().find((m) => m.name === "Harness")!;
+  const hands = gripRig(hero.root);
+  let held = -1,
+    phase = 2,
+    casting = false;
+  scene.onBeforeAnimationsObservable.add(hands.clear);
+  scene.onAfterAnimationsObservable.add(() => {
+    if (two(held)) hands.pose(held, yaw, phase, casting);
+  });
   const vertices = body.getVerticesData(B.VertexBuffer.PositionKind)!;
   const links = body.getVerticesData(B.VertexBuffer.MatricesIndicesKind)!;
   const soles = body
@@ -1645,6 +1683,19 @@ export async function world(
       l.position = pos(close[i], 2.1);
       l.intensity = 29 + 4 * Math.sin(time * 9 + i);
     });
+    hands.clear();
+    held = g.hp > 0 ? (g.data.gear[0]?.base ?? -1) : -1;
+    phase =
+      g.action < 0
+        ? 2
+        : (g.elapsed - g.current.wind) /
+          Math.max(
+            0.001,
+            g.elapsed < g.current.wind
+              ? g.current.wind
+              : g.duration - g.current.wind,
+          );
+    casting = g.action >= 0 && /Spell/.test(skills[g.action][1]);
     hero.equip(g.data.gear[0]?.base ?? 0, g.data.gear);
     planted = g.hp > 0 && g.action !== 5;
     hero.root.position = pos(p);
@@ -1680,7 +1731,18 @@ export async function world(
       const wind = g.current.wind,
         peak =
           [
-            0.49, 0.6, 0.48, 0.71, 0.48, 0.21, 0.62, 0.55, 0.72, 0.56, 0.47,
+            // New single-hand meshes cross the target at 24.5% of the slice clip.
+            held >= 12 && held < 34 && !two(held) ? 0.245 : 0.49,
+            0.6,
+            0.48,
+            0.71,
+            0.48,
+            0.21,
+            0.62,
+            0.55,
+            0.72,
+            0.56,
+            0.47,
             0.8,
           ][g.action] ?? 0.55;
       hero.pose(

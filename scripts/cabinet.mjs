@@ -132,18 +132,39 @@ try {
   const before = await last();
   await p.selectOption("#recipe", "4");
   await cmd("ask");
-  await p.evaluate(() => localStorage.setItem("rift-oath.m01", "another tab"));
+  const committed = await p.evaluate(() =>
+    localStorage.getItem("rift-oath.m01"),
+  );
+  const snapshot = await p.evaluate(() => getGame().data);
+  const quota = process.env.QUOTA === "1";
+  if (quota)
+    await p.evaluate(() => {
+      Storage.prototype.setItem = () => {
+        throw new DOMException("No free space", "QuotaExceededError");
+      };
+    });
+  else
+    await p.evaluate(() =>
+      localStorage.setItem("rift-oath.m01", "another tab"),
+    );
   await cmd("accept");
   assert.deepEqual(await last(), before);
   assert.equal(
     await p.evaluate(() => localStorage.getItem("rift-oath.m01")),
-    "another tab",
+    quota ? committed : "another tab",
   );
+  assert.deepEqual(await p.evaluate(() => getGame().data), snapshot);
+  if (quota) {
+    await p.reload();
+    await p.waitForSelector("#hud");
+    assert.deepEqual(await p.evaluate(() => getGame().data), snapshot);
+  }
   assert.deepEqual(errors, []);
   console.log(
     "PASS",
     api,
-    "beacons, legendary inventory, sealed reroll, calibration, removal, batch, refinement, stale save rollback",
+    "beacons, legendary inventory, sealed reroll, calibration, removal, batch, refinement,",
+    quota ? "quota rollback and reload" : "stale save rollback",
   );
 } finally {
   await browser.close();

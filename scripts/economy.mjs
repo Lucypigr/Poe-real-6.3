@@ -112,3 +112,21 @@ for (const [level, route] of [
     pairs,
   });
 }
+
+// Test each configured rarity across the fixed mixed-level sample, per item.
+for (const [source, prob] of Object.entries({
+  normal: [0.32, 0.42, 0.228, 0.032],
+  elite: [0.32, 0.09, 0.46, 0.13],
+  boss: [0, 0, 0, 1],
+})) {
+  const observed = groups[source],
+    n = observed.reduce((a, b) => a + b, 0);
+  for (const [k, p] of prob.entries()) {
+    const expected = n * p;
+    assert(
+      Math.abs(observed[k] - expected) <= 6 * Math.sqrt(expected * (1 - p)),
+      source + " rarity " + k,
+    );
+  }
+}
+console.log("PASS rarity bands, all sources and exclusive pools");

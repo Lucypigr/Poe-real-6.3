@@ -94,3 +94,7 @@ npm run build
 - 原創裝備附件由本專案 scripts/forge.py 在既有 KayKit CC0 骨架上離線生成。依上方既有來源取得原始檔後執行 python scripts/forge.py。public/Votary.glb 內含新兵器、護甲、飾品、盾與法器及雙持副本。沿用骨骼與 PBR 頂點色，依裝備開關網格。傳奇沿用對應基底模型。未引入新外部素材或紋理解碼器。
 - src/insignia.ts 原創 SVG，18 類器形、材質、刻痕與流派徽光組合生成 61 個基底圖示和 24 個傳奇圖示。src/world.ts 的分級掉寶、傳奇光柱與地面光紋，src/audio.ts 合成提示音均為專案內製。圖示共用造形語彙，無外購圖庫。
 - 參考 Notion 的 Advanced Game Architecture V1.0、Multipart Character Rig、AI Procedural Blender Asset Pipeline、GPU Texture Compression。沿用既有 Python 蒙皮管線，沒有新增需 KTX2 壓縮的大貼圖。上述筆記只用於評估技術。
+
+## M04 補驗｜Heir 與 Twin
+
+專案原創 scripts/forge.py 的 heirlooms() 生成 24 組傳奇飾件與四組左手副本。共用既有 Votary.glb 骨架、金屬材質與頂點色。左手武器改綁 handslot.l。以既有 public/Knight.glb 和 NumPy、SciPy 離線重建，執行 python scripts/forge.py。上方 KayKit 來源與 CC0 條款沿用。本批未引入外部模型、紋理、付費服務或額外授權條件。docs/m04/rig 影像來自專案實際 Babylon 場景。
