@@ -1,0 +1,30 @@
+{
+  "stone_floor_diff_1k.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stone_floor/stone_floor_diff_1k.jpg",
+    "6dff94d7c1da0fd034ba714c249ec72f"
+  ],
+  "stone_floor_nor_gl_1k.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stone_floor/stone_floor_nor_gl_1k.jpg",
+    "b75ae5b7f4864be36360c54cdd78bd66"
+  ],
+  "stone_floor_arm_1k.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stone_floor/stone_floor_arm_1k.jpg",
+    "ab242935d5675669dc57f8ae9b60df81"
+  ],
+  "medieval_blocks_02_diff_1k.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/medieval_blocks_02/medieval_blocks_02_diff_1k.jpg",
+    "b758641035e82800e3139c41a21831c0"
+  ],
+  "medieval_blocks_02_nor_gl_1k.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/medieval_blocks_02/medieval_blocks_02_nor_gl_1k.jpg",
+    "3a4b7f7b812347c27eb58e0637003b97"
+  ],
+  "medieval_blocks_02_arm_1k.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/medieval_blocks_02/medieval_blocks_02_arm_1k.jpg",
+    "9566fee95f1fc9e4cb275e387353e598"
+  ],
+  "sepulchral_chapel_basement_1k.hdr": [
+    "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/sepulchral_chapel_basement_1k.hdr",
+    "5b78d3f04456adc5315d8300f4301d27"
+  ]
+}

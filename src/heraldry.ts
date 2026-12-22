@@ -60,4 +60,4 @@ const relics = [
 ];
 let sequence = 0;
 export const icon = (i: number, item = false, uid = ++sequence) =>
-  `<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="${item ? "r" : "s"}${uid}" x2=".3" y2="1"><stop stop-color="#fffbe1"/><stop offset=".45" stop-color="currentColor"/><stop offset="1" stop-color="#130f1b"/></linearGradient></defs><path fill="url(#${item ? "r" : "s"}${uid})" stroke-width="1.05" fill-rule="evenodd" d="${(item ? relics : dies)[i]}"/></svg>`;
+  `<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="${item ? "r" : "s"}${uid}" x2=".3" y2="1"><stop stop-color="#fffbe1"/><stop offset=".45" stop-color="currentColor"/><stop offset="1" stop-color="#130f1b"/></linearGradient></defs><path fill="none" stroke="#08070b" stroke-width="2.8" transform="translate(0 .9)" d="${(item ? relics : dies)[i]}"/><path fill="url(#${item ? "r" : "s"}${uid})" stroke-width="1.05" fill-rule="evenodd" d="${(item ? relics : dies)[i]}"/></svg>`;

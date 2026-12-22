@@ -264,6 +264,61 @@ def gestures():
             pulse=np.sin(np.linspace(0,pi,len(q)))[:,None]
             sampler['output']=add((Rotation.from_quat(q)*Rotation.from_rotvec(pulse*offset)).as_quat(),'VEC4')
         doc['animations'].append(group)
+def vestment(k):
+    part('Harness')
+    metal=[bone,steel,brass,brass,steel,bone,(.43,.64,.13),brass,(.28,.75,.98),bone,brass][k]
+    # Split diadem, reinforced collar and radiating spines, all in bind coordinates.
+    for s in [-1,1]:
+        if k in [3,10]:
+            for i in range(5):
+                x=s*(.095+i*.011)
+                v=(.31 if k==3 else .158)-.021*i
+                pin(18,[x,1.68,.08-i*.042],[x+s*(.085+.023*i),1.75+v,-.085-i*.04],.035,metal if i%2==0 else steel,.002)
+                pin(20,[s*.09,1.45-i*.04,.19],[s*(.27 if k==3 else .21),1.49-i*.041,.1],.023,steel,.008)
+            for i in range(4):
+                pin(20,[0,1.14+i*.05,-.392+i*.026],[s*.22,1.26+i*.047,-.287+i*.018],.013,brass,.002)
+            for j in [8 if s>0 else 15,24 if s>0 else 28]:
+                for i in range(4):
+                    y=.026+i*.053
+                    r=(.095 if j>16 else .084)-.004*i
+                    rings(j,[(y,0,0,r,r),(y+.039,0,0,r-.008,r-.007)],steel if i%2 else brass,10,True,.06)
+        else:
+            count=[2,3,4,0,4,3,5,3,2,5][k]
+            for i in range(count if tier<2 else 1):
+                a=(i+1)/(count+1)
+                if k in [0,5,6]:
+                    pin(18,[s*.078,1.59+a*.13,.094],[s*(.13+.07*a),1.39+.32*a,.245 if k==5 else .15],.036,metal,.002)
+                elif k in [1,8]:
+                    pin(20,[s*.21,1.47-i*.06,-.052],[s*(.4+.16*a),1.59-.29*a,-.34],.053,metal,.003)
+                elif k in [2,9]:
+                    pin(18,[s*.09,1.68,-.036],[s*.26*a,2.22-.29*a,-.14],.035,metal,.003)
+                else:
+                    pin(20,[s*.14,1.32+i*.047,.165],[s*.34,1.45+i*.032,.042],.041,metal,.018)
+        if tier==0:
+            for i in range(5):
+                pin(20,[s*(.12+i*.017),1.53,-.11],[s*(.16+i*.027),1.48,-.17],.016,metal,.008)
+    if k==3:
+        part("Inferno")
+        for i in range(19):
+            a=2*pi*i/19
+            pin(20,[cos(a)*.43,1.58+sin(a)*.43,-.344],[cos(a)*.69,1.58+sin(a)*.69,-.427],.023,ember,.002)
+    if k!=10:return
+    for i in range(9):
+        part("Vestige"+str(3+i))
+        c=[brass,steel,blood][i%3]
+        for s in [-1,1]:
+            if i<3:
+                for n in range(3+i):
+                    pin(20,[s*.153,1.49,-.098],[s*(.27+n*.029),1.68-.037*n,-.29],.048,c,.004)
+            elif i<6:
+                for n in range(i-1):
+                    pin(24 if s>0 else 28,[s*.155,.18+.048*n,0],[s*.222,.24+n*.051,-.14],.031,c,.006)
+            else:
+                # The ring's reflected crest also appears on the clasp.
+                shell(6,0,.09,.056,.026,.021,.021,c,8,True)
+                shell(20,0,1.46,-.25,.052,.074,.035,c)
+                pin(20,[0,1.47,-.27],[s*.134,1.51+(i-7)*.063,-.23],.017,c,.005)
+
 def export(name):
     doc.update(meshes=[],materials=[dict(name='Chased iron',pbrMetallicRoughness=dict(metallicFactor=.35,roughnessFactor=.414),doubleSided=False)],scenes=[dict(nodes=[0])],scene=0)
     for label,(points,faces,colors,joints) in parts.items():
@@ -298,6 +353,7 @@ for kind,name in enumerate(['Husk','Shade','Cantor','Vesper','Votary']):
     parts={}
     doc,raw=copy.deepcopy(base),binary.copy()
     suit(kind)
+    vestment(10 if kind==4 else kind)
     if kind==4:gestures()
     export(name)
 
@@ -352,6 +408,7 @@ for k,name in enumerate(['Ash','Knife','Choir',None,'Bastion','Fang','Rot','Aegi
         parts={}
         suit([0,1,2,3,3,0,2,0,1,2][k])
         if k>=4:regalia(k)
+        vestment(k)
         v,f,c,w=[],[],[],[]
         for label,(vs,fs,cs,ws) in parts.items():
             if label=='Inferno' or (tier==2 and label=='Reliquary' and k==4):continue

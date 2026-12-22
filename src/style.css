@@ -1053,3 +1053,110 @@ nav button:after {
   overflow-y: auto;
   touch-action: pan-y;
 }
+
+/* Pilgrims' enamel and leaf gold. Borders stay inside existing touch bounds. */
+#hud .rows,
+#boss,
+.skill,
+#panel,
+.stock button {
+  text-shadow: 0 1px 3px #000;
+}
+#hud .rows {
+  background: linear-gradient(
+    120deg,
+    #4c382b,
+    #12121b 26%,
+    #191319 77%,
+    #584332
+  );
+  box-shadow:
+    0 4px 12px #0009,
+    inset 0 0 0 1px #22160c;
+  border-radius: 0 6px 6px 0;
+}
+#vitals .bar:not(.xp) {
+  background:
+    linear-gradient(#ffebbf5e, transparent 30%, #0005 75%, #ffe5c025),
+    repeating-linear-gradient(90deg, transparent 0 9.5%, #140b1640 9.5% 10%),
+    linear-gradient(90deg, var(--a), var(--b) var(--p), #15141c var(--p));
+  box-shadow:
+    inset 0 1px 3px #090612,
+    0 1px #d2a46960;
+}
+#hud .hp {
+  --a: #6f0a28;
+  --b: #ee4340;
+}
+#hud .mp {
+  --a: #0a3364;
+  --b: #1498c5;
+}
+#hud .skill:after,
+#hud nav button:after {
+  background: repeating-conic-gradient(
+    from 3deg,
+    #f8cd833e 0deg 1deg,
+    transparent 1deg 15deg
+  );
+  mask: radial-gradient(circle, transparent 56%, black 57%);
+  box-shadow: inset 0 0 6px #ffc57622;
+}
+#actions .skill:active,
+nav button:active {
+  filter: brightness(1.42);
+}
+#hud .skill svg {
+  filter: drop-shadow(0 2px 1px #050611) drop-shadow(0 0 5px currentColor);
+}
+#zone #area {
+  letter-spacing: 0.21em;
+  text-shadow:
+    0 2px 6px #030205,
+    0 0 13px #ffb54c88;
+}
+#boss {
+  box-shadow:
+    0 0 0 1px #301c19,
+    0 3px 12px #000a,
+    inset 0 3px 8px #100716;
+}
+#panel,
+#choose {
+  background:
+    radial-gradient(ellipse at center top, #392d28a3, transparent 60%),
+    linear-gradient(113deg, #151823, #100e13 60%, #191c24);
+  border: 1px solid #c09a61;
+  outline: 1px solid #644728;
+  outline-offset: -5px;
+  box-shadow:
+    inset 0 0 44px #0009,
+    0 8px 36px #000b;
+}
+#panel h2,
+#choose h1 {
+  color: #ffdfa2;
+  letter-spacing: 0.11em;
+  text-shadow: 0 2px 6px #000;
+}
+#panel .stock .item {
+  background:
+    linear-gradient(
+      95deg,
+      color-mix(in srgb, currentColor 9%, transparent),
+      transparent 56%
+    ),
+    #090b1199;
+  border-left: 2px solid currentColor;
+}
+#panel .stock .item:active {
+  background: #554235;
+}
+#panel .item span {
+  color: #ecdcc5;
+  line-height: 1.5;
+}
+#labels em {
+  border-bottom: 1px solid currentColor;
+  text-shadow: 0 1px #000;
+}

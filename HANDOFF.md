@@ -68,3 +68,11 @@ src/main.ts 與 src/style.css 調整遊戲手勢與雙欄背包；scripts/invent
 ### 2026-12-22 台灣 · M03 正式驗收
 
 首版 c4e4248 的符文換拔驗收失敗，未部署。修正後 5f779e5970d4ef75abfbd75e691ca33918effb7c 由 Actions 51048846453 部署，Pages revision、HTML、入口 JS、CSS 及巨像操作核對成功。後續提交只含腳本及驗收紀錄。見 docs/m03/QA.md、perf.md 和 NOTION.md。WebGPU 和 WebGL 2 在軟體渲染環境驗證，請勿以此評估 iPhone。建議下一次實機先從 ?perf=1&api=gpu&q=1&scene=battle&stress=20&seconds=60&scale=auto 取得 60 秒結果。保持手機橫向及前景。Notion 尚無唯一的專案頁。未修改大型天賦、製作及經濟系統。
+
+### M03.1 · 2026-12-22 台灣 · 0.3.1 候選
+
+M03 程式 5f779e5，文件與復原分支 restore-m03 皆指向 8ab70497f9386a67943154e31aa32a0118d4fb5c。沿用存檔 rift-oath.m01 v1、36 技能、48 符文、12 流派、六鍵、9 一般怪、雙階段 Boss。未變更 src/game.ts、技能或裝備規則。從首頁進入，?hunt 與 ?elite 沿用原遭遇變體，?perf=1 可選「混戰 · 召喚與掉寶」。手動 WebGL 2 或 WebGPU 與四檔畫質維持原入口。
+
+環境與英雄在 src/world.ts，投影殘紋在 src/engraving.ts，音訊與介面在 src/audio.ts、style.css、heraldry.ts。重建見 ASSET_CREDITS.md。驗證用 npm test -- --maxWorkers=1、npm run build、BASE 指向 dist 根路徑的 scripts/play.mjs、touch.mjs、inventory.mjs、fitting.mjs、resonance.mjs、gallery.mjs、folio.mjs、mobile.mjs。135 項在隔離繪圖負載後通過。WebGPU 第一版有 shader uniform 緩衝區大小錯誤，已逐行拆分宣告，第一輪報告作廢。不要用手動停止 WebGPU 引擎後未提交的畫布判讀畫面。
+
+iPhone 與硬體 GPU 尚未驗收。SwiftShader 自動化只驗相容性與場景，混戰 605.62 秒只繪製 102 幀，另有並行錄影負載。正式提交、部署及視覺缺口待驗收紀錄回填。範圍止於 M03.1。

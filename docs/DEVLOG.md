@@ -88,3 +88,7 @@ M03 觸控回歸發現替換已填符文後選取跳到下一槽，導致立即�
 ### 2026-12-22 台灣 · M03 發布與證據
 
 首版 Actions 51047796803 於符文換拔失敗，修正保留原槽後 5f779e5 由 [Actions 51048846453](https://github.com/Lucypigr/Poe-real-6.3/actions/runs/51048846453) 驗收及部署，回讀正式入口檔案相符。130 項通過。三組標準及三組高負載各跑 60 秒，另以 3a022bd 重測基準。scripts/mobile.mjs 在特殊場景鎖定前先選怪物數量並回讀，scripts/folio.mjs 增加總覽錄影模式。詳見 [驗收](m03/QA.md)、[數據](m03/perf.md) 與 [Notion 增量](m03/NOTION.md)。此筆日誌不變動部署程式。iPhone Safari 新版真機驗收尚缺，未取得可唯一識別的 Notion 專案頁。
+
+## 2026-12-22 · M03.1 候選
+
+保留 M03 8ab7049。整合 CC0 石材、教堂 HDR、光照圖、Blender 供燈石棺與木箱、角色裝備浮雕、技能投影、音效及手機 HUD。追加混戰測試、GPU 實測降解析條件、接觸陰影薄實例。TypeScript、Vite、135 項 Vitest、Chromium 多點觸控及 32 件背包換裝通過。WebGPU 初版特效曾造成空畫面，修正後 10 分鐘混戰完成。見 [美術基準](m031/ART.md) 與 [實測](m031/final31gpu-mix-600-20-1.txt)。未認定真機及 Q5 達標。

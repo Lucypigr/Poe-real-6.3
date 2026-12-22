@@ -1,3 +1,4 @@
+import { engraver, imprint } from "./engraving";
 import { hues } from "./runes";
 import * as B from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
@@ -69,16 +70,45 @@ export async function world(
     shadows.normalBias = 0.035;
     shadows.setDarkness(0.18);
   }
+  if (
+    q >= 2 &&
+    engine.getCaps().drawBuffersExtension &&
+    B.SSAO2RenderingPipeline.IsSupported
+  ) {
+    const occlusion = new B.SSAO2RenderingPipeline(
+      "cloister",
+      scene,
+      { ssaoRatio: q === 3 ? 0.65 : 0.45, blurRatio: 0.5 },
+      [camera],
+      true,
+    );
+    occlusion.radius = 0.66;
+    occlusion.totalStrength = 0.78;
+    occlusion.samples = q === 3 ? 12 : 8;
+    occlusion.maxZ = 32;
+    occlusion.expensiveBlur = q === 3;
+  }
   let pipe: B.DefaultRenderingPipeline | undefined;
   if (q >= 2) {
     pipe = new B.DefaultRenderingPipeline("light", true, scene, [camera]);
     pipe.bloomEnabled = true;
     pipe.bloomThreshold = 0.73;
-    pipe.bloomWeight = 0.32;
+    pipe.bloomWeight = 0.18;
+    pipe.fxaaEnabled = q === 2;
+    if (q === 3) pipe.samples = Math.min(engine.getCaps().maxMSAASamples, 4);
     pipe.bloomKernel = 36;
   }
   scene.imageProcessingConfiguration.toneMappingEnabled = true;
-  scene.imageProcessingConfiguration.exposure = 1.32;
+  const grade = scene.imageProcessingConfiguration;
+  grade.toneMappingType = B.ImageProcessingConfiguration.TONEMAPPING_ACES;
+  grade.exposure = 1.24;
+  const curves = new B.ColorCurves();
+  curves.shadowsHue = 219;
+  curves.shadowsDensity = 11;
+  curves.highlightsHue = 37;
+  curves.highlightsDensity = 9;
+  grade.colorCurves = curves;
+  grade.colorCurvesEnabled = true;
   scene.imageProcessingConfiguration.vignetteEnabled = true;
   scene.imageProcessingConfiguration.vignetteWeight = 3.45;
   const mat = (name: string, color: string, light = 0) => {
@@ -99,23 +129,43 @@ export async function world(
     red.maxSimultaneousLights =
       2;
   const floor = new B.PBRMaterial("schist", scene);
-  scene.environmentTexture = B.CubeTexture.CreateFromImages(
-    Array.from({ length: 6 }, (_, i) => "./nave" + i + ".png"),
+  scene.environmentTexture = B.CubeTexture.CreateFromPrefilteredData(
+    "./chapel.env",
     scene,
   );
-  scene.environmentIntensity = 0.57;
-  floor.albedoTexture = new B.Texture("./shale.webp", scene);
-  floor.bumpTexture = new B.Texture("./fracture.webp", scene);
-  floor.metallicTexture = new B.Texture("./cavity.webp", scene);
+  scene.environmentIntensity = 0.71;
   floor.useMetallnessFromMetallicTextureBlue = true;
   floor.useRoughnessFromMetallicTextureAlpha = false;
   floor.useRoughnessFromMetallicTextureGreen = true;
   floor.useAmbientOcclusionFromMetallicTextureRed = true;
-  floor.metallic = 1;
-  floor.roughness = 1;
-  floor.albedoColor = hex("#afaeb1");
+  floor.metallic = floor.roughness = 1;
   const masonry = floor.clone("Carved limestone");
-  masonry.albedoColor = hex("#fff0d6");
+  masonry.albedoTexture = new B.Texture("./wall-diff.webp", scene);
+  masonry.bumpTexture = new B.Texture("./wall-nor_gl.webp", scene);
+  masonry.metallicTexture = new B.Texture("./wall-arm.webp", scene);
+  masonry.albedoColor = hex("#ced7ee");
+  floor.albedoColor = hex("#c0ceed");
+  floor.albedoTexture = new B.Texture("./nave.webp", scene);
+  floor.bumpTexture = new B.Texture("./nave-normal.webp", scene);
+  floor.metallicTexture = new B.Texture("./nave-arm.webp", scene);
+  floor.lightmapTexture = new B.Texture("./bounce.webp", scene);
+  floor.lightmapTexture.coordinatesIndex = 1;
+  floor.lightmapTexture.gammaSpace = false;
+  floor.useLightmapAsShadowmap = true;
+  for (const t of [
+    floor.albedoTexture,
+    floor.bumpTexture,
+    floor.metallicTexture,
+    floor.lightmapTexture,
+  ]) {
+    t.anisotropicFilteringLevel = [2, 4, 8, 8][q];
+    t.wrapU = t.wrapV = B.Texture.CLAMP_ADDRESSMODE;
+  }
+  const offerings = masonry.clone("Hammered iron");
+  offerings.albedoTexture = null;
+  offerings.metallicTexture = null;
+  offerings.metallic = 0.54;
+  offerings.roughness = 0.39;
   function box(
     x: number,
     y: number,
@@ -162,85 +212,6 @@ export async function world(
       (_, i) =>
         new V(Math.sin((i * tau) / n) * r, h, z + Math.cos((i * tau) / n) * r),
     );
-  function seal(z: number, r: number) {
-    const h = map.height(z) + 0.009;
-    for (const a of [1, 0.96, 0.78, 0.29])
-      stat.push(tube(circle(r * a, h, z), 0.017, gold));
-    for (let i = 0; i < 12; i++) {
-      const path = [0, 1, 2, 0].map((k) =>
-        pos(
-          step(point(0, z), ((i + k) * tau) / 12, r * (k === 1 ? 0.3 : 0.78)),
-          0.01,
-        ),
-      );
-      stat.push(tube(path, 0.012, gold));
-    }
-  }
-  seal(0, 3.55);
-  seal(27, 5);
-  // Pilgrim path: paired bands and keyed stone joints
-  for (const side of [-1, 1]) {
-    for (const x of [2.36, 2.49]) {
-      stat.push(
-        tube(
-          [-9, 12, 16, 34].map((z) => pos(point(side * x, z), 0.028)),
-          0.021,
-          gold,
-        ),
-      );
-    }
-    for (let z = -7; z <= 33; z += 2) {
-      const x = side * 2.43;
-      stat.push(
-        tube(
-          [
-            [0, -0.33],
-            [0.18, 0],
-            [0, 0.33],
-            [-0.18, 0],
-            [0, -0.33],
-          ].map(([dx, dz]) => pos(point(x + dx, z + dz), 0.04)),
-          0.023,
-          gold,
-        ),
-      );
-    }
-  }
-  for (let z = 10; z < 19; z += 0.5) {
-    const y = map.height(z);
-    if (z % 2 === 0)
-      for (const sign of [-1, 1])
-        stat.push(
-          tube(
-            [
-              new V(0, y + 0.068, z - 0.185),
-              new V(0.36 * sign, y + 0.077, z),
-              new V(0, y + 0.072, z + 0.21),
-            ],
-            0.016,
-            gold,
-          ),
-        );
-    stat.push(box(0, y + 0.006, z, 2.35, 0.022, 0.505, red));
-    for (const x of [-1.11, 1.11])
-      stat.push(box(x, y + 0.022, z, 0.033, 0.021, 0.49, gold));
-  }
-  for (const z of [0, 27]) {
-    const r = z ? 5 : 3.55;
-    for (let j = 0; j < 48; j++) {
-      const a = (j * tau) / 48;
-      stat.push(
-        tube(
-          [
-            pos(step(point(0, z), a, r * 0.83), 0.024),
-            pos(step(point(0, z), a, r * (j % 3 ? 0.881 : 0.938)), 0.024),
-          ],
-          0.018,
-          gold,
-        ),
-      );
-    }
-  }
   const assets = new Map<string, B.AssetContainer>();
   const suits = [
     "Ash",
@@ -264,6 +235,9 @@ export async function world(
     "banner_patternA_red",
     "candle_triple",
     "Reliquary",
+    "Vigil",
+    "Tomb",
+    "Coffer",
   ];
   const finish = new B.Texture("./patina.webp", scene);
   for (let i = 0; i < names.length; i += 5)
@@ -281,9 +255,19 @@ export async function world(
         if (["Cluster", "Lancet", "Scree", "Reliquary"].includes(n))
           for (const mesh of c.meshes)
             if (mesh.getTotalVertices()) mesh.material = masonry;
+        if (["Vigil", "Coffer", "Tomb"].includes(n))
+          for (const mesh of c.meshes)
+            if (mesh.getTotalVertices())
+              mesh.material = n === "Tomb" ? masonry : offerings;
         if (suits.includes(n))
           for (const m of c.materials)
-            if (m instanceof B.PBRMaterial) m.albedoTexture = finish;
+            if (m instanceof B.PBRMaterial) {
+              m.albedoTexture = finish;
+              m.albedoColor = new C(1.45, 1.52, 1.64);
+              m.environmentIntensity = 1.45;
+              m.emissiveColor = new C(0.024, 0.024, 0.035);
+              m.maxSimultaneousLights = 6;
+            }
         assets.set(n, c);
       }),
     );
@@ -306,6 +290,14 @@ export async function world(
   const fires: P[] = [],
     arches: B.Mesh[] = [];
   for (const sign of [-1, 1]) {
+    for (const z of [-6, -1, 5, 10, 16, 20, 26, 30, 34]) {
+      const x = sign * (map.width(z) - 0.42);
+      prop("Vigil", x, map.height(z), z, 0.85);
+      prop("candle_triple", x - sign * 0.55, map.height(z), z - 0.43, 0.84);
+      if (z === -6 || z === 5)
+        prop("Coffer", x, map.height(z), z + 1.3, 1.1, sign * 0.32);
+      if (z >= 20) prop("Tomb", x, map.height(z), z - 1.8, 1.2, sign * 0.18);
+    }
     for (let i = -2; i < 10; i++) {
       const z = i * 4,
         w = map.width(z) + 1;
@@ -351,7 +343,7 @@ export async function world(
     box(0, i * 0.12 - 0.05, 12.2 + i * 0.4, 7.4, 0.25, 0.41, floor);
   for (let i = -2; i <= 2; i++) prop("Lancet", i * 4, 1.2, 36, 1);
   prop("Reliquary", 0, 1.2, 33, 1.32);
-  for (const x of [-2, 2]) prop("candle_triple", x, 1.2, 32, 2);
+  for (const x of [-2, 2]) prop("candle_triple", x, 1.2, 32, 1);
   // Unarmed effigies with chipped plinths
   for (const x of [-5, 5]) {
     const k = assets
@@ -366,7 +358,7 @@ export async function world(
     idle.pause();
     idle.goToFrame(idle.from);
     root.getChildMeshes().forEach((m) => {
-      if (/Oath|Gavel|Reaper/.test(m.name)) m.setEnabled(false);
+      if (/Oath|Gavel|Reaper|Vestige/.test(m.name)) m.setEnabled(false);
       else {
         m.useVertexColors = false;
         m.material = dark;
@@ -389,6 +381,19 @@ export async function world(
     ),
   ]) {
     m.computeWorldMatrix(true);
+    if (m.material === floor) {
+      const xyz = m.getVerticesData(B.VertexBuffer.PositionKind)!;
+      const uv = [];
+      for (let j = 0; j < xyz.length; j += 3) {
+        const v = V.TransformCoordinates(
+          V.FromArray(xyz, j),
+          m.getWorldMatrix(),
+        );
+        uv.push((v.x + 10) / 20, (v.z + 12) / 52);
+      }
+      m.setVerticesData(B.VertexBuffer.UVKind, uv);
+      m.setVerticesData(B.VertexBuffer.UV2Kind, uv.slice());
+    }
     const key =
       m.material!.uniqueId +
       ":" +
@@ -416,7 +421,7 @@ export async function world(
   });
   const heroLight = new B.PointLight("vow", V.Zero(), scene);
   heroLight.diffuse = hex("#ffe7b5");
-  heroLight.intensity = 7;
+  heroLight.intensity = 10;
   heroLight.range = 5;
   function disc(r: number, m: B.Material) {
     const b = B.MeshBuilder.CreateDisc(
@@ -440,13 +445,20 @@ export async function world(
   brush.fillRect(0, 0, 128, 128);
   ao.update();
   shade.opacityTexture = ao;
+  // Contact shadows share one changing matrix stream. Combat warnings stay individual.
+  const contacts = disc(1, shade);
+  contacts.rotation.x = 0;
+  contacts.alwaysSelectAsActiveMesh = true;
+  contacts.isPickable = false;
+  let matrices = new Float32Array(16 * 128);
+  contacts.thinInstanceSetBuffer("matrix", matrices, 16, false);
   const warning = mat("danger", "#ff2712", 1.5);
   warning.alpha = 0.48;
   const warnEdge = mat("edge", "#ff521c", 3);
   function actor(n: number) {
     const k = assets.get(suits[n])!.instantiateModelsToScene((x) => x);
     const root = k.rootNodes[0] as B.TransformNode,
-      scale = [0.99, 0.92, 1.07, 1.81, 1.21, 1, 1.05, 1.09, 1, 1.16, 1.09][n];
+      scale = [0.99, 0.92, 1.07, 1.81, 1.21, 1, 1.05, 1.09, 1, 1.16, 1.21][n];
     root.scaling.scaleInPlace(scale);
     if (n === 5) root.scaling.multiplyInPlace(new V(1.28, 0.83, 1.3));
     for (const m of root.getChildMeshes()) {
@@ -483,7 +495,17 @@ export async function world(
       flare.setEnabled(false);
     }
     let worn = -1;
-    const equip = (base: number) => {
+    const adornments = parts.filter((m) => m.name.startsWith("Vestige"));
+    let outfit = "";
+    const equip = (base: number, gear?: Game["data"]["gear"]) => {
+      const look = gear?.map((i) => i?.base).join(",") ?? "-";
+      if (look !== outfit) {
+        outfit = look;
+        for (const m of adornments)
+          m.setEnabled(
+            !!gear?.some((i) => i?.base === Number(m.name.slice(7))),
+          );
+      }
       if (worn === base) return;
       worn = base;
       weapons.forEach((m) =>
@@ -500,13 +522,16 @@ export async function world(
     let anim = "",
       current: B.AnimationGroup | undefined;
     function play(name: string, speed = 1) {
-      if (name === anim) return;
+      if (name === anim) {
+        if (current && /Walking|Running/.test(name)) current.speedRatio = speed;
+        return;
+      }
       anim = name;
       current?.stop();
       current = k.animationGroups.find((g) => g.name.endsWith(name));
       if (current) {
         current.enableBlending = /Idle|Running|Walking/.test(name);
-        current.blendingSpeed = 0.59;
+        current.blendingSpeed = 0.29;
       }
       current?.start(!/Death|Hit|Attack|Spell|Dodge/.test(name), speed);
     }
@@ -521,6 +546,7 @@ export async function world(
     return {
       root,
       ranks,
+      scale,
       tier,
       play,
       details,
@@ -609,7 +635,7 @@ export async function world(
   ice.disableLighting = true;
   const atlas = new B.Texture("./inferno.webp", scene, true, false);
   atlas.wrapU = atlas.wrapV = B.Texture.CLAMP_ADDRESSMODE;
-  const flames = new B.SpriteManager("fire", "./inferno.webp", 32, 256, scene);
+  const flames = new B.SpriteManager("fire", "./inferno.webp", 96, 256, scene);
   fires.map((p) => {
     const f = new B.Sprite("torch", flames);
     f.position = pos(p, 1.87);
@@ -617,6 +643,13 @@ export async function world(
     f.playAnimation(1, 9, true, 78);
     return f;
   });
+  for (const sign of [-1, 1])
+    for (const z of [-6, -1, 5, 10, 16, 20, 26, 30, 34]) {
+      const f = new B.Sprite("vigil fire", flames);
+      f.position = pos(point(sign * (map.width(z) - 0.42), z), 1.13);
+      f.size = 0.73;
+      f.playAnimation(1, 10, true, 68 + z);
+    }
   flames.blendMode = B.Constants.ALPHA_ADD;
   const shards = new Map<P, B.Mesh>();
   const drops = new Map<P, B.Mesh>();
@@ -1149,7 +1182,36 @@ export async function world(
     if (k === 33) needles(to, volt, 13, 0.1, 0.44);
   }
 
+  const etching = engraver(scene, q, life);
+  let charging: Game["current"] | undefined;
   function effect({ id, p, a, to }: FX) {
+    const skill = imprint(id);
+    if (skill >= 0) {
+      const center = [3, 5, 8, 9, 10, 24, 27, 33].includes(skill) ? to : p;
+      const trail = [3, 5, 7, 16, 17, 18, 19, 21, 22, 32].includes(skill);
+      etching(
+        skill,
+        center,
+        a,
+        trail ? 1.32 : skill === 1 ? 3.16 : 2.26,
+        trail ? 0.39 : 0.72,
+      );
+    } else if (
+      id === 17 ||
+      id === 55 ||
+      id === 22 ||
+      id === 19 ||
+      id === 18 ||
+      id === 54
+    ) {
+      etching(
+        id === 54 ? 21 : id === 55 ? 33 : id === 22 ? 10 : id === 17 ? 6 : 7,
+        p,
+        0,
+        id === 18 || id === 54 ? 1 : Math.min(4, a),
+        0.45,
+      );
+    }
     if (id >= 30) return flourish(id - 18, p, to, a);
     if (id === 8) {
       needles(p, blade, 5, 0.82, 0.203);
@@ -1486,8 +1548,14 @@ export async function world(
   }
   let focus = point(0, -3),
     time = 0;
+  let yaw = 0;
   function draw(g: Game, dt: number, move: number) {
     time += dt;
+    if (g.action >= 0 && charging !== g.current && g.elapsed < g.current.wind) {
+      charging = g.current;
+      etching(g.action, g.p, g.a, 0.98, g.current.wind);
+    }
+    if (g.action < 0) charging = undefined;
     if (g.mine !== plantedMine) {
       mineNode?.dispose();
       plantedMine = g.mine;
@@ -1516,11 +1584,15 @@ export async function world(
       l.position = pos(close[i], 2.1);
       l.intensity = 29 + 4 * Math.sin(time * 9 + i);
     });
-    hero.equip(g.data.gear[0]?.base ?? 0);
+    hero.equip(g.data.gear[0]?.base ?? 0, g.data.gear);
     planted = g.hp > 0 && g.action !== 5;
     hero.root.position = pos(p);
+    const delta = g.a - yaw;
+    yaw +=
+      Math.atan2(Math.sin(delta), Math.cos(delta)) *
+      (g.action >= 0 ? 1 : 1 - Math.exp(-dt * 23));
     hero.root.rotationQuaternion = B.Quaternion.RotationYawPitchRoll(
-      g.a + Math.PI,
+      yaw + Math.PI,
       0,
       0,
     );
@@ -1556,6 +1628,11 @@ export async function world(
           : peak + ((1 - peak) * (g.elapsed - wind)) / (g.duration - wind),
       );
     }
+    if (g.mobs.length > matrices.length / 16) {
+      matrices = new Float32Array(g.mobs.length * 32);
+      contacts.thinInstanceSetBuffer("matrix", matrices, 16, false);
+    }
+    let contactCount = 0;
     const alive = new Set(g.mobs);
     for (const [m, b] of actors)
       if (!alive.has(m)) {
@@ -1581,7 +1658,7 @@ export async function world(
       b.tier(distance);
       b.edge.material = m.elite >= 0 ? edgeMats[m.elite] : warnEdge;
       b.root.setEnabled(visible);
-      b.shadow.setEnabled(visible);
+      b.shadow.setEnabled(false);
       b.ring.setEnabled(m.wind > 0);
       b.edge.setEnabled(m.wind > 0);
       if (!visible) {
@@ -1594,7 +1671,15 @@ export async function world(
         const size = m.child ? 0.64 : 0.99;
         b.root.scaling.set(size, size, -size);
       }
-      b.shadow.position = pos(m, 0.035);
+      const i = 16 * contactCount++,
+        radius = (m.child ? 0.64 : b.scale) * 0.83;
+      matrices[i] = matrices[i + 6] = radius;
+      matrices[i + 9] = -radius;
+      matrices[i + 5] = m.z > 12 && m.z < 16 ? radius * 0.3 : 0;
+      matrices[i + 12] = m.x;
+      matrices[i + 13] = map.height(m.z) + 0.035;
+      matrices[i + 14] = m.z;
+      matrices[i + 15] = 1;
       b.root.rotationQuaternion = B.Quaternion.RotationYawPitchRoll(
         m.a + Math.PI,
         Math.min(0.13, m.hit) * 0.91,
@@ -1622,6 +1707,9 @@ export async function world(
           o.scaling.setAll(m.radius);
         }
     }
+    contacts.setEnabled(contactCount > 0);
+    contacts.thinInstanceCount = contactCount;
+    if (contactCount) contacts.thinInstanceBufferUpdated("matrix");
     for (const [s, b] of shards)
       if (!g.shots.includes(s as Game["shots"][number])) {
         const pool = quiver.get(b.metadata.kind)!;

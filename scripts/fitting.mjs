@@ -16,10 +16,19 @@ try {
       hand = player
         .getChildTransformNodes()
         .find((m) => m.name === "handslot.r");
-    const gear = [];
+    const gear = [],
+      wardrobe = [];
     for (let i = 0; i < 3; i++) {
       g.data.gear[0] = { base: i, tier: 0, props: [] };
+      for (let j = 1; j < 4; j++)
+        g.data.gear[j] = { base: j * 3 + i, tier: 0, props: [] };
       w.draw(g, 0.016, 0);
+      wardrobe.push(
+        parts
+          .filter((m) => m.isEnabled() && m.name.startsWith("Vestige"))
+          .map((m) => Number(m.name.slice(7)))
+          .sort((a, b) => a - b),
+      );
       gear.push(
         parts
           .filter(
@@ -61,6 +70,7 @@ try {
     }
     return {
       gear,
+      wardrobe,
       range: [0, 6, 12, 18, 31].map((j, i) => {
         const a = rows.slice(j, [6, 12, 18, 31, 36][i]).map((r) => r[0]);
         return [Math.min(...a), Math.max(...a)];
@@ -70,8 +80,16 @@ try {
   });
   console.log(JSON.stringify(result));
   assert.deepEqual(result.gear, [["Oath"], ["Gavel"], ["Reaper"]]);
+  assert.deepEqual(result.wardrobe, [
+    [3, 6, 9],
+    [4, 7, 10],
+    [5, 8, 11],
+  ]);
   assert(result.gap < 0.01);
-  assert(result.range.flat().every(height => Math.abs(height) < 0.01), "flat-ground sole offset exceeds one centimetre");
+  assert(
+    result.range.flat().every((height) => Math.abs(height) < 0.01),
+    "flat-ground sole offset exceeds one centimetre",
+  );
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

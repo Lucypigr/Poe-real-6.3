@@ -6,6 +6,12 @@ export function resume() {
 }
 export function play(id: number) {
   if (!ctx) return;
+  if (id === 8) {
+    if (ctx.currentTime < impact) return;
+    impact = ctx.currentTime + 0.055;
+    chime(251, 51, 0.085, 0.195);
+    chime(1220, 976, 0.011, 0.33, 0.069);
+  }
   const page = id - 30;
   if (page >= 0)
     id = [
@@ -81,4 +87,52 @@ export function play(id: number) {
   filter.Q.value = 0.7;
   source.connect(filter).connect(gain);
   source.start();
+}
+
+// Spatial cues use short envelopes so pausing or backgrounding leaves no looping nodes.
+let stride = 0,
+  room = 0,
+  foot = 0,
+  impact = 0;
+function chime(
+  hz: number,
+  end: number,
+  level: number,
+  length: number,
+  delay = 0,
+) {
+  const at = ctx.currentTime + delay,
+    o = ctx.createOscillator(),
+    a = ctx.createGain();
+  o.frequency.setValueAtTime(hz, at);
+  o.frequency.exponentialRampToValueAtTime(end, at + length);
+  a.gain.setValueAtTime(0.00001, at);
+  a.gain.exponentialRampToValueAtTime(
+    level,
+    at + Math.min(0.28, length * 0.14),
+  );
+  a.gain.exponentialRampToValueAtTime(0.00001, at + length);
+  o.connect(a).connect(ctx.destination);
+  o.onended = () => {
+    a.disconnect();
+    o.disconnect();
+  };
+  o.start(at);
+  o.stop(at + length);
+}
+export function ambience(motion: number, boss: boolean) {
+  if (!ctx || ctx.state !== "running") return;
+  const now = ctx.currentTime;
+  if (motion > 0.15 && now >= stride) {
+    stride = now + (motion > 0.62 ? 0.29 : 0.46);
+    foot = 1 - foot;
+    chime(157 + foot * 14, 49, 0.052, 0.15);
+    chime(853 + foot * 77, 626, 0.009, 0.118, 0.024);
+  }
+  if (now >= room) {
+    room = now + (boss ? 1.46 : 3.55);
+    chime(boss ? 61 : 83, boss ? 45 : 81, 0.029, boss ? 1.46 : 4.75);
+    chime(boss ? 92 : 124, boss ? 57 : 121, 0.019, boss ? 1.3 : 4.9, 0.14);
+    if (boss) chime(188, 43, 0.063, 0.61, 0.42);
+  }
 }

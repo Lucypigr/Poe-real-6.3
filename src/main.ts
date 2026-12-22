@@ -1,9 +1,10 @@
+import { EngineInstrumentation } from "@babylonjs/core";
 import { paths, learn, schools, families, capacity } from "./grimoire";
 import { runes, elites, hues, builds, notes, fits, unlock } from "./runes";
 import { icon } from "./heraldry";
 import "./style.css";
 import { lab, setup } from "./lab";
-import { config, adapt, initialScale } from "./perf";
+import { config, adapt, gpuBound, initialScale } from "./perf";
 import { world } from "./world";
 import {
   Game,
@@ -19,7 +20,7 @@ import {
   colors,
   type Item,
 } from "./game";
-import { resume, play } from "./audio";
+import { resume, play, ambience } from "./audio";
 const el = (s: string) => document.querySelector<HTMLElement>(s)!;
 const canvas = document.querySelector("canvas")!,
   panel = document.querySelector("dialog")!;
@@ -679,6 +680,16 @@ const w = await world(canvas, mode, q).catch((e) => {
   throw e;
 });
 const monitor = test ? lab(w, g, test) : null;
+const gpuTimer = monitor?.gpu ?? new EngineInstrumentation(w.engine);
+if (!monitor) {
+  if (!count && !params.has("fixed") && w.engine.getCaps().timerQuery) {
+    try {
+      gpuTimer.captureGPUFrameTime = true;
+    } catch {}
+  }
+  w.scene.onDisposeObservable.addOnce(() => gpuTimer.dispose());
+}
+let gpuCount = 0;
 if (!test) input();
 let reduced = false;
 function resize() {
@@ -831,7 +842,7 @@ w.engine.runRenderLoop(() => {
   // Resize before rendering. WebGPU must submit the preceding frame before its targets are replaced.
   if (
     (test ? test.adaptive : !count && !params.has("fixed")) &&
-    (adjust += dt) > 3
+    (adjust += dt) > 6
   ) {
     adjust = 0;
     const current = w.engine.getHardwareScalingLevel();
@@ -841,6 +852,15 @@ w.engine.runRenderLoop(() => {
       w.engine.getFps(),
       reduced,
     );
+    const gpu = gpuTimer.captureGPUFrameTime
+      ? gpuTimer.gpuFrameTimeCounter
+      : null;
+    const confirmed =
+      gpu &&
+      gpuBound(gpu.count - gpuCount, gpu.average / 1e6, w.engine.getFps());
+    gpuCount = gpu?.count ?? 0;
+    if (!confirmed && next.scale > current) next.scale = current;
+    if (w.engine.getFps() < 24) next.reduced = true;
     if (Math.abs(current - next.scale) > 0.01)
       w.engine.setHardwareScalingLevel(next.scale);
     if (next.reduced !== reduced) {
@@ -887,6 +907,11 @@ w.engine.runRenderLoop(() => {
   }
   const renderStart = monitor ? performance.now() : 0;
   w.draw(g, dt, dist(moving, point()));
+  if (!test && g.hp > 0)
+    ambience(
+      g.action < 0 ? Math.hypot(moving.x, moving.z) : 0,
+      g.p.z > 18 && g.mobs.some((m) => m.kind === 3),
+    );
   const sceneCost = monitor ? performance.now() - renderStart : 0;
   ui();
   if (++frames === 4) {

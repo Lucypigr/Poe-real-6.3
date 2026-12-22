@@ -6,12 +6,12 @@ export function config(p: URLSearchParams) {
   const mode = p.get("scene") ?? "";
   const extra = ["barrage", "summon", "cascade", "treasure"].includes(mode);
   return {
-    ...(extra ? { mode } : {}),
+    ...(extra || mode === "mix" ? { mode } : {}),
     count: extra ? 100 : [20, 50, 100].includes(n) ? n : 20,
     q: tiers[q] ? q : 1,
     api: ["gpu", "gl"].includes(p.get("api")!) ? p.get("api")! : "auto",
     seconds: p.get("seconds") === "600" ? 600 : 60,
-    battle: extra || p.get("scene") === "battle",
+    battle: extra || mode === "mix" || p.get("scene") === "battle",
     adaptive: p.get("scale") === "auto",
   };
 }
@@ -56,6 +56,8 @@ export class Trial {
   ) {}
   tick(g: Game, dt: number) {
     if (!this.battle) return;
+    // Trials own a disposable Game. Isolate even a caller-supplied save callback before rune setup.
+    if (this.elapsed === 0) g.save = () => {};
     if (this.elapsed === 0)
       g.random = () =>
         (this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0) /
@@ -63,28 +65,36 @@ export class Trial {
     if (this.elapsed === 0 && this.mode) {
       g.data.level = 8;
       const kit =
-        this.mode === "barrage"
+        this.mode === "mix"
           ? [
+              [28, 36, 37, 39],
+              [21, 3, 24, 6],
               [17, 0, 2, 12],
-              [19, 0, 1, 17],
-              [22, 0, 1, 2],
+              [23, 8, 4, 7],
+              [30, 36, 37, 40],
             ]
-          : this.mode === "summon"
+          : this.mode === "barrage"
             ? [
-                [28, 36, 37, 39],
-                [29, 38, 41, 40],
-                [30, 36, 37, 40],
-                [31, 36, 40, 7],
+                [17, 0, 2, 12],
+                [19, 0, 1, 17],
+                [22, 0, 1, 2],
               ]
-            : this.mode === "cascade"
+            : this.mode === "summon"
               ? [
-                  [23, 8, 4, 7],
-                  [21, 3, 24, 6],
-                  [24, 25, 27, 29],
-                  [27, 7, 4, 25],
-                  [3, 3, 6, 24],
+                  [28, 36, 37, 39],
+                  [29, 38, 41, 40],
+                  [30, 36, 37, 40],
+                  [31, 36, 40, 7],
                 ]
-              : [];
+              : this.mode === "cascade"
+                ? [
+                    [23, 8, 4, 7],
+                    [21, 3, 24, 6],
+                    [24, 25, 27, 29],
+                    [27, 7, 4, 25],
+                    [3, 3, 6, 24],
+                  ]
+                : [];
       for (const [i, ...rs] of kit) {
         if (!g.bind(i, rs)) throw Error("invalid trial setup");
         g.slot(kit.findIndex((k) => k[0] === i) + 1, i);
@@ -93,13 +103,15 @@ export class Trial {
     this.elapsed += dt;
     if (g.action < 0) {
       const ids =
-        this.mode === "barrage"
-          ? [17, 19, 22]
-          : this.mode === "summon"
-            ? [28, 29, 30, 31]
-            : this.mode === "cascade"
-              ? [23, 21, 24, 27, 3]
-              : null;
+        this.mode === "mix"
+          ? [28, 21, 17, 23, 30]
+          : this.mode === "barrage"
+            ? [17, 19, 22]
+            : this.mode === "summon"
+              ? [28, 29, 30, 31]
+              : this.mode === "cascade"
+                ? [23, 21, 24, 27, 3]
+                : null;
       const next = ids?.find((i) => !g.cd[i]) ?? (ids ? 0 : this.skill % 6);
       if (!g.cd[next]) {
         g.mp = g.mana;
@@ -112,6 +124,8 @@ export class Trial {
       point(Math.sin(this.elapsed) * 0.23, Math.cos(this.elapsed) * 0.23),
     );
     if (g.hp <= 0) g.hp = g.max;
+    if (this.mode === "mix" && g.loot.length > 40)
+      g.loot.splice(0, g.loot.length - 40);
     if (this.mode === "treasure") {
       while (g.loot.length < 150) {
         const i = g.loot.length;
@@ -124,7 +138,7 @@ export class Trial {
       if (g.loot.length > 150) g.loot.splice(0, g.loot.length - 150);
     }
     if (g.mobs.length < this.count) {
-      if (this.mode !== "treasure") g.loot.length = 0;
+      if (this.mode !== "treasure" && this.mode !== "mix") g.loot.length = 0;
       g.data.level = this.mode ? 8 : 1;
       g.data.xp = 0;
       while (g.mobs.length < this.count) {
@@ -158,4 +172,14 @@ export class Meter {
   mean(k: string) {
     return (this.sums[k] ?? 0) / Math.max(1, this.frames);
   }
+}
+
+// Downscale only when measured GPU work explains the slow frame.
+export function gpuBound(samples: number, ms: number, fps: number) {
+  return (
+    samples >= 5 &&
+    fps > 0 &&
+    Number.isFinite(ms) &&
+    ms >= Math.max(20, 750 / fps)
+  );
 }

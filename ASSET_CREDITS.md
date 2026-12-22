@@ -56,3 +56,35 @@
 - 重新核對 [KayKit 骷髏套件](https://kaylousberg.itch.io/kaykit-skeletons) 和已鎖定的 Adventurers、Skeletons 來源與授權，詳見上表 public/hero.txt、dead.txt。沿用本庫 Votary 動作和 Ash、Bastion、Choir、Fang 三層骨架模型，分別用於骸骨、巨像、法靈、獵犬。調整出場、比例、友軍地標、施法動作與擊中時間。這些召喚外型仍共享敵方母型。
 - src/world.ts 以 Babylon.js 的雙面帶狀網格、管線、錐面、軌跡、火焰序列 inferno.webp 及 mist.webp 合成。src/heraldry.ts 新增 24 枚原創刻印。src/audio.ts 重用並調整原創 Web Audio 音色與時長，無外部錄音。scripts/folio.mjs 自遊戲渲染擷取影像。
 - 另查 Kenney Particle Pack 與 Impact Sounds，未取得足以核對的頁面內容，未匯入。Notion 技術頁為流程參考，沒有匯入第三方影片、模型權重或範例遊戲資產。無新增付費來源。
+
+## M03.1 破誓聖堂（2026-12-22）
+
+以下三組是 Poly Haven 個別資產，已按 [CC0 1.0](https://polyhaven.com/license) 核對下載、修改及遊戲再散布權。允許商用，無強制署名。僅取美術檔案，未散布網站或 API 資料集。原始 1K 檔名、網址及逐檔 MD5 固定在 scripts/chapel.json。
+
+|作者與來源|改作與使用|
+|---|---|
+|Dimitrios Savva [Stone Floor](https://polyhaven.com/a/stone_floor)|Diffuse、OpenGL normal、ARM。朝聖廳至王座連續 1280×3328 色彩、法線、環境遮蔽粗糙度金屬度圖，另生成 UV2 光照圖。|
+|Rob Tuytel [Medieval Blocks 02](https://polyhaven.com/a/medieval_blocks_02)|Diffuse、OpenGL normal、ARM 轉 WebP，套用於拱牆、柱群、祭壇、碎石和石棺。|
+|Andreas Mischok [Sepulchral Chapel Basement](https://polyhaven.com/a/sepulchral_chapel_basement)|Radiance HDR 經 Babylon.js 8.56.2 HDRCubeTexture 和 EnvironmentTextureTools 預過濾、產生輻照係數及八層 mip，128 面寬 chapel.env。|
+
+專案原創新增浮雕、頭冠、披甲和九件配件均沿用原 KayKit 動作來源與既有授權。Vigil、Tomb、Coffer 為本次 Blender 建模，含燈盞、吊鏈、墓龕及包鐵木箱。地面嵌金紋、磨蝕、祭毯、裂紋、九類技能著地特效、UI 與合成音色均為專案製作。未使用外部 AI 影片、付費素材、模型服務或新授權音檔。
+
+### 重建順序
+
+從 repository 根目錄執行。保留已入庫的成品，Pages 建置不依賴外站。生成 ENV 時先啟動本機 Vite，結束後移走暫存 HDR，避免重複打包。Chrome 需要 WebGL 2。模型管線沿用已入庫 Knight.glb、crest.json。裝有 Python、NumPy、SciPy、Pillow、curl 和 Blender 4.3.2 的環境可執行以下命令。
+
+```sh
+python scripts/cathedral.py
+blender -b -t 2 -P scripts/offerings.py
+python scripts/forge.py
+node_modules/.bin/vite --host 127.0.0.1 --port 4194 --strictPort &
+server=$!
+sleep 5
+node scripts/env.mjs
+kill "$server"
+mv public/chapel.hdr evidence/chapel.hdr
+npm test
+npm run build
+```
+
+選用 WebP、GLB 與預過濾 ENV。WebP 降低傳輸量但解碼後仍耗 GPU 記憶體。KTX2/Basis、Meshopt 需要另測 Safari 解碼、載入與法線品質，本版未接入。其他候選包含 ambientCG PavingStones036 與 Poly Haven Castle Brick 07、Old Hall，未納入成品。

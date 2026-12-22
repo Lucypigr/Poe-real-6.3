@@ -11,19 +11,19 @@ type Config = ReturnType<typeof config>;
 export function setup(c: Config) {
   document.body.classList.add("lab");
   get("loading").innerHTML =
-    `<form id="choose"><small>RIFT　/　M03</small><h1>效能試煉</h1>
+    `<form id="choose"><small>RIFT　/　M03.1</small><h1>效能試煉</h1>
  <input type="hidden" name="perf" value="run">
  <label>渲染後端<select name="api">${options(["自動", "WebGL 2", "WebGPU"], ["auto", "gl", "gpu"])}</select></label>
  <label>畫質<select name="q">${options(tiers, ["0", "1", "2", "3"])}</select></label>
  <label>怪物數<select name="stress">${options(["20", "50", "100"])}</select></label>
- <label>場景<select name="scene">${options(["定點待機", "自動戰鬥", "百怪 · 多重投射", "百怪 · 召喚軍團", "百怪 · 持續與連鎖", "百怪 · 150 掉落"], ["static", "battle", "barrage", "summon", "cascade", "treasure"])}</select></label>
+ <label>場景<select name="scene">${options(["定點待機", "自動戰鬥", "百怪 · 多重投射", "百怪 · 召喚軍團", "百怪 · 持續與連鎖", "百怪 · 150 掉落", "混戰 · 召喚與掉寶"], ["static", "battle", "barrage", "summon", "cascade", "treasure", "mix"])}</select></label>
  <label>測試時間<select name="seconds">${options(["60 秒", "10 分鐘"], ["60", "600"])}</select></label>
  <label>畫質調節<select name="scale">${options(["固定", "自適應"], ["fixed", "auto"])}</select></label>
  <footer><a href="./">返回遊戲</a><button>開始測試</button></footer>
  <p>請保持橫向與前景。戰鬥會自動施法、補員，不寫入存檔。</p></form>`;
   const form = get("choose") as HTMLFormElement;
   const sync = () => {
-    const force = !["battle", "static"].includes(form.scene.value);
+    const force = !["battle", "static", "mix"].includes(form.scene.value);
     if (force) form.stress.value = "100";
     form.stress.disabled = force;
   };
@@ -130,6 +130,10 @@ export function lab(w: Awaited<ReturnType<typeof world>>, g: Game, c: Config) {
     ).memory;
     return mem ? (mem.usedJSHeapSize / 1048576).toFixed(1) + " MiB" : "N/A";
   };
+  const textures = scene.textures.length;
+  let summons = 0,
+    drops = 0,
+    shots = 0;
   const initialHeap = heap();
   const copy = get("copy");
   copy.setAttribute("disabled", "");
@@ -187,6 +191,9 @@ export function lab(w: Awaited<ReturnType<typeof world>>, g: Game, c: Config) {
         gpuSamples++;
       }
     }
+    summons = Math.max(summons, g.spirits.length);
+    drops = Math.max(drops, g.loot.length);
+    shots = Math.max(shots, g.shots.length);
     const calls = engine._drawCalls.current;
     meter.add(dt, {
       cpu,
@@ -224,7 +231,7 @@ export function lab(w: Awaited<ReturnType<typeof world>>, g: Game, c: Config) {
     out.textContent = `${api} · ${size} · ${progress}　${g.mobs.length} 隻\n即時 ${(1000 / dt).toFixed(1)}　平均 ${meter.fps.toFixed(1)} FPS　P95 ${percent} ms　DC ${calls}`;
     copy.removeAttribute("disabled");
     report = [
-      "裂界 M03 · " + new Date().toISOString(),
+      "裂界 M03.1 · " + new Date().toISOString(),
       navigator.userAgent,
       "Babylon 8.56.2 · " +
         (c.battle
@@ -305,6 +312,16 @@ export function lab(w: Awaited<ReturnType<typeof world>>, g: Game, c: Config) {
         " / 空間格與分離碰撞 " +
         mean("collision"),
       "JS heap " + initialHeap + " → " + heap() + " / GPU memory N/A",
+      "紋理 " +
+        textures +
+        " → " +
+        scene.textures.length +
+        " / 峰值召喚 " +
+        summons +
+        "、掉落 " +
+        drops +
+        "、投射 " +
+        shots,
       "Shadow " +
         (map?.getRenderWidth() ?? "off") +
         " / post passes " +
@@ -319,5 +336,5 @@ export function lab(w: Awaited<ReturnType<typeof world>>, g: Game, c: Config) {
       engine.stopRenderLoop();
     }
   }
-  return { trial, meter, start, end, pause, dispose };
+  return { gpu, trial, meter, start, end, pause, dispose };
 }
