@@ -104,3 +104,9 @@ M04 [fee0c15](https://github.com/Lucypigr/Poe-real-6.3/commit/fee0c15f56c99170d4
 ## 2026-12-23 台灣｜M04 裝備補驗
 
 程式基準 8acf13c，前次正式程式 fee0c15。保留存檔鍵及所有數值。scripts/forge.py 更新主角模型，src/grip.ts 控制持武器的上肢，src/world.ts 選取器飾與陰影投射者。見 [逐武器核對](docs/m04/rig/README.md)。本機 npm run build、11 套 175 項通過，100000 件生成、305 組回收及 44 組武器動作。後續仍須區別 SwiftShader 與手機真機數據。範圍止於 M04。
+
+### 2026-12-23 台灣｜M04 裝備補驗正式發布
+
+[40e9041](https://github.com/Lucypigr/Poe-real-6.3/commit/40e9041e550877a65ddd86ee1e1e9b8cf146948f) 經 [Actions 51117916292](https://github.com/Lucypigr/Poe-real-6.3/actions/runs/51117916292) 建置、驗收與部署成功。[正式遊戲](https://lucypigr.github.io/Poe-real-6.3/?v=40e9041) · [手機效能入口](https://lucypigr.github.io/Poe-real-6.3/?perf=1) · [補驗報告](https://github.com/Lucypigr/Poe-real-6.3/blob/main/docs/m04/rig/README.md)。
+
+本機與 CI 各通過 175/175。遠端六招通關、讀檔、重挑、多指搖桿與施放、32 件背包滑動換裝、握姿及池化檢查通過。revision.txt 核對完整程式 SHA，入口、兩份 JS、CSS、環境貼圖、地城貼圖與 Votary.glb 均和本機產物逐位元組相符。後續只提交報告。Vite 大型分塊及既有 Actions 的 Node 20 相容提示仍存在。iPhone 與 Android 真機待驗。

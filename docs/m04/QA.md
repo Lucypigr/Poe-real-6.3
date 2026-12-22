@@ -1,5 +1,7 @@
 # 幽燼誓約 M04 ｜ 驗收紀錄
 
+[2026-12-23 續作驗收、逐武器影格及最新效能](rig/README.md)
+
 基準 Lucypigr/Poe-real-6.3 main 327fe57c9f18435356d61a7c6388ef92d393705a。沿用 Babylon.js 8.56.2、M03.1 清晰度、後端選擇、輸入及效能面板。資料、圖示和新配件分別由 src/arsenal.ts、src/insignia.ts、scripts/forge.py 維護。[完整裝備、觸發、工序和詞綴](CATALOG.md) · [素材來源](../../ASSET_CREDITS.md)
 
 ## 可重現方式
