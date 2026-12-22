@@ -47,3 +47,5 @@ preset 0–11 依專精頁順序。12–17 依序為鐵誓混逐星、逐星混�
 本機以 API=gl 和 API=gpu 各跑一次 scripts/stars.mjs，兩次都通過觸控平移縮放、搜尋、取消、十二主職套用與主力施放、五格存讀。Babylon 日誌確認 WebGL2 及 WebGPU1 engine。[WebGPU 觸控紀錄](webgpu.txt) · [WebGPU 戰鬥取樣](quake-gpu.jpg) · [七組 WebGL 2 效能對照](PERF.md)。兩個後端均為 Chromium 軟體渲染。
 
 遠端 211/211，六招地城通關、重載、重試、多指同時移動與施放、取消、32 件裝備捲動換裝、握持和資源池檢查成功。Pages revision 與產物已回讀核對。工作流仍有既有 Node 20 actions 相容提示。iPhone Safari、Android、硬體 GPU、長期經濟和實際玩家體感未驗收。Notion 尚無能核對的專案頁，[待貼紀錄](NOTION.md)。
+
+WebGPU 首次停止渲染迴圈後手動取樣只看得到 HUD，觸控與事件日誌仍保留。現行 [震波命中](quake-gpu.jpg) 及 [後續敵方預警](after-gpu.jpg) 由相同正式產物另跑正常渲染迴圈取得。重現方式沿用 scripts/stars.mjs 的 Lv.16 測試檔及四敵準備，保留引擎自動更新，不手動 tick 或 draw，經專精頁套用裂山戰將，再用技能書套用重擊震地。觸控第二格後等待技能 12 的傷害事件，再截取當下及後續兩個動畫幀後的畫面。
