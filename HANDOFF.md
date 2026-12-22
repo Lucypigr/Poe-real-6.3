@@ -80,3 +80,9 @@ iPhone 與硬體 GPU 尚未驗收。SwiftShader 自動化只驗相容性與場�
 ### M03.1 · 大型遭遇修正
 
 118b715 首版 [Actions 51070434399](https://github.com/Lucypigr/Poe-real-6.3/actions/runs/51070434399) 完成正式部署。SwiftShader 本機邊錄影邊測時通關重載後死亡等待逾 90 秒，Actions 獨立 runner 以相同案例完成勝利、重載與死亡重試。修正大型遭遇繪製成本，規則見 DESIGN.md。變更點限於初始人口超過 32 的渲染預算，接續請比對 docs/m031/perf.md。原版及修正版報告均保留。
+
+### M03.1 · 發布核對（2026-12-22 台灣）
+
+正式程式 38792d252c29d330b091a1eaaf2d270e4716f2be。[Actions](https://github.com/Lucypigr/Poe-real-6.3/actions/runs/51073353019) 完成 136 項測試、通關、重載、重試、觸控、資源檢查、建置與部署。[正式站](https://lucypigr.github.io/Poe-real-6.3/) revision.txt 與首頁、JS、CSS、HDR 環境、地面及主角檔案均核對。後續證據提交不另發版。還原點為 restore-m03 的 8ab7049。
+
+[驗收索引](docs/m031/QA.md) 含八組實際前後對照及技能影片。從 [效能面板](https://lucypigr.github.io/Poe-real-6.3/?perf=1) 優先確認 iPhone 中檔 20、50、100 怪與 600 秒混戰。SwiftShader 百怪提交下降但 CPU 幀時間增加，後續應用相同解析度依序隔離材質、蒙皮與陰影成本，並多輪記錄暖機後堆積和紋理數。近拍、動作、共享特效及場景邊界仍未達 Q5。專案 Notion 頁面未能確認，增量見 [NOTION.md](docs/m031/NOTION.md)。未變更 M03 規則與存檔。

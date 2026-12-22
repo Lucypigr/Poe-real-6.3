@@ -1,0 +1,17 @@
+verify	Run npm test	2026-12-22T13:46:58.1421247Z       Tests  136 passed (136)
+verify	Play dungeon and test touch controls	2026-12-22T13:48:31.7573270Z skills [ 3, 5, 1, 2, 4, 0 ] won true
+verify	Play dungeon and test touch controls	2026-12-22T13:48:36.4178100Z reload ok
+verify	Play dungeon and test touch controls	2026-12-22T13:48:45.9531704Z retry ok
+verify	Play dungeon and test touch controls	2026-12-22T13:49:04.3682120Z PASS simultaneous joystick, aimed cast, cancel, inventory, resume 0.5893421052632638
+verify	Play dungeon and test touch controls	2026-12-22T13:49:14.2955457Z PASS 32 items, touch scroll, last item equipped, retained position, close, viewport
+verify	Play dungeon and test touch controls	2026-12-22T13:49:16.6167696Z {"gear":[["Oath"],["Gavel"],["Reaper"]],"wardrobe":[[3,6,9],[4,7,10],[5,8,11]],"range":[[-5.17409814125569e-8,4.118125227284275e-8],[-7.00700826250511e-8,9.413562018778521e-8],[-8.065665380030396e-8,1.3785467345428515e-7],[-9.220327967796038e-8,7.357248676953532e-8],[-1.1784636910761037e-7,-2.373635510366512e-8]],"gap":4.645431274239879e-7}
+verify	Play dungeon and test touch controls	2026-12-22T13:50:38.3432036Z pool [ [ 422, 40, 6, 0, 0 ], [ 422, 40, 6, 0, 0 ], [ 422, 40, 6, 0, 0 ] ]
+verify	Play dungeon and test touch controls	2026-12-22T13:50:55.6672186Z WebGL 2 / 中 / 固定 / 標準 / 20 隻 / 定點待機
+verify	Play dungeon and test touch controls	2026-12-22T13:51:51.9202347Z WebGL 2 / 中 / 固定 / 標準 / 20 隻 / 定點待機
+verify	Play dungeon and test touch controls	2026-12-22T13:51:51.9203360Z FPS 3.39 / P95 601.6 ms / avg 294.59 ms
+verify	Play dungeon and test touch controls	2026-12-22T13:52:02.0822702Z WebGL 2 / 中 / 固定 / 標準 / 20 隻 / 戰鬥
+verify	Play dungeon and test touch controls	2026-12-22T13:52:57.9219808Z WebGL 2 / 中 / 固定 / 標準 / 20 隻 / 戰鬥
+verify	Play dungeon and test touch controls	2026-12-22T13:52:57.9221733Z FPS 2.95 / P95 976.5 ms / avg 339.31 ms
+verify	Play dungeon and test touch controls	2026-12-22T13:53:12.5455658Z WebGL 2 / 高 / 固定 / 標準 / 20 隻 / 戰鬥
+verify	Play dungeon and test touch controls	2026-12-22T13:54:04.3813123Z WebGL 2 / 高 / 固定 / 標準 / 20 隻 / 戰鬥
+verify	Play dungeon and test touch controls	2026-12-22T13:54:04.3813733Z FPS 1.69 / P95 1812.8 ms / avg 590.28 ms

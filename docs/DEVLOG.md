@@ -96,3 +96,7 @@ M03 觸控回歸發現替換已填符文後選取跳到下一槽，導致立即�
 ### M03.1 · 大型遭遇
 
 118b715 驗證與 Pages 發布通過。針對 50 怪 SSAO2 額外幾何通道退化調整場景預算，近敵與主角、Boss 優先，保留怪物與戰鬥判定。新增分級測試後 136 項通過，TypeScript、Vite 建置成功。原速錄影含軟體渲染等待，首輪繪製比較及進一步數據見 [實測紀錄](m031/perf.md)。
+
+### 2026-12-22 台灣 · M03.1 正式站驗收
+
+[38792d2](https://github.com/Lucypigr/Poe-real-6.3/commit/38792d252c29d330b091a1eaaf2d270e4716f2be) 已由 [Actions](https://github.com/Lucypigr/Poe-real-6.3/actions/runs/51073353019) 部署，Pages 版號與七檔比對一致。136 項通過，地城重試在獨立 runner 通過。WebKit 觸控模擬及 12 組短戰另驗。[畫面與限制](m031/QA.md) · [效能](m031/perf.md)。百怪繪製負擔部分下降，SwiftShader 整體幀率未回到 M03，真機待驗。Notion 目標頁未確認。
