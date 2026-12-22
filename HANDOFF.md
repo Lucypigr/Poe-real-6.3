@@ -50,3 +50,7 @@ iPhone WebGPU 中畫質固定 100 怪戰鬥，60.03 秒、121 次施放，平均
 ## 2026-12-22 台灣 · M02 / 0.2.0
 
 基準 main 8e344b8，遠端 restore-m012 已核對。「符」或 K 連接 src/main.ts 的配置與獵場入口，src/game.ts 與 src/runes.ts 實作技能、事件及敵人，src/world.ts 接入三段 GLB、攻擊動作和視覺池。保留技能前六項、Boss ID 3、裝備及 v1 存檔契約。請見 docs/m02/QA.md 及 DESIGN.md。先通過 verify 才由 Pages 發布，未執行 M03。真機與持續熱測仍待後續。
+
+### M02 發布確認 · 2026-12-22 台灣
+
+正式遊戲對應 c233384，Actions 50935568271 成功，Pages revision 相符。後續紀錄及診斷腳本不改動遊戲。詳見 docs/m02/QA.md 與 docs/m02/NOTION.md。M02 真機及長時間穩定性待驗證，尤其百怪期末 JS heap 偏高。無法唯一識別 Notion 專案頁，尚未線上回填。未啟動 M03。

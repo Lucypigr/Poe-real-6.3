@@ -1,0 +1,14 @@
+裂界 M02 · 2026-12-22T00:35:51.451Z
+Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36
+Babylon 8.56.2 · seed 1101 · 已施放 19 次
+已完成 · 77 frames · 60.12s · 前景中斷 無
+WebGPU / 高 / 固定 / 標準 / 50 隻 / 戰鬥
+CSS 844×390 / DPR 1 / render 844×390
+FPS 1.28 / P95 1072.9 ms / avg 780.81 ms
+CPU ms 48.688 / GPU ms N/A
+Draw Calls 309.818 / Active Meshes 392.987 / 三角面估計 (indices÷3) 773215.247
+骨架 70 / active bones 1608.935 / 材質 53 / 粒子 251.013
+CPU ms 場景 33.216（含動畫 2.860、透明階段 5.448、粒子 0.890、陰影 2.061、後製 0.144）
+CPU ms 玩家與技能 0.226 / 敵人 AI 與命中 0.256 / 空間格與分離碰撞 0.331
+JS heap 82.5 MiB → 138.5 MiB / GPU memory N/A
+Shadow 1024 / post passes 5.000

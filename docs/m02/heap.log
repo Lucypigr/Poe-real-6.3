@@ -1,0 +1,4 @@
+BJS - [00:37:33]: Babylon.js v8.56.2 - WebGPU1 engine
+running MiB {"before":127.55,"after":120.94,"meshes":1017,"materials":37,"skeletons":103,"mobs":100}
+finished MiB {"before":167.9,"after":155.01,"meshes":1347,"materials":56,"skeletons":135,"mobs":100}
+disposed MiB {"before":157.62,"after":115.78,"meshes":0,"materials":0,"skeletons":0,"mobs":100}
