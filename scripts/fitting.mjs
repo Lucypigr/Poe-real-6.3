@@ -9,6 +9,15 @@ try {
     const g = getGame(),
       s = w.scene,
       player = s.getMeshByName("Oath").parent;
+    // Static effigies use Babylon default clone names. They must never draw spare weapons.
+    const spare = s.meshes.filter((m) => /^Clone of Left[0-9]/.test(m.name));
+    if (spare.length !== 24 || spare.some((m) => m.isEnabled(false)))
+      throw Error(
+        "Unexpected effigy weapons " +
+          spare.filter((m) => m.isEnabled(false)).length +
+          "/" +
+          spare.length,
+      );
     g.mobs.forEach((m) => Object.assign(m, { cd: 99, wind: 0 }));
     s.useConstantAnimationDeltaTime = true;
     const parts = player.getChildMeshes(),

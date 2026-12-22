@@ -365,7 +365,7 @@ export async function world(
     idle.pause();
     idle.goToFrame(idle.from);
     root.getChildMeshes().forEach((m) => {
-      if (/Oath|Gavel|Reaper|Vestige|^Left[0-9]/.test(m.name))
+      if (/Oath|Gavel|Reaper|Vestige|Left[0-9]/.test(m.name))
         m.setEnabled(false);
       else {
         m.useVertexColors = false;
