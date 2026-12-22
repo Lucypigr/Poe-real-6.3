@@ -332,39 +332,52 @@ const description = (i: Item) =>
   "</span>";
 function bag() {
   const d = g.data;
+  const carry = panel.open && panel.querySelector(".inventory");
+  const offsets = carry
+    ? Array.from(panel.querySelectorAll(".stock"), (e) => e.scrollTop)
+    : [0, 0];
+  const gear = d.gear
+    .map(
+      (it, i) =>
+        '<div class="item"><strong>' +
+        ["兵器", "衣甲", "足具", "指環"][i] +
+        "</strong>　" +
+        (it ? description(it) : "—") +
+        "</div>",
+    )
+    .join("");
+  const items = d.bag
+    .map(
+      (it, i) =>
+        '<button class="item" data-item="' +
+        i +
+        '">' +
+        description(it) +
+        "</button>",
+    )
+    .join("");
   dialog(
-    "行囊　·　Lv. " + d.level,
-    "<small>經驗 " +
+    "行囊 · Lv. " +
+      d.level +
+      " <small>經驗 " +
       d.xp +
       " / " +
       g.need +
-      "　　通關 " +
+      "　通關 " +
       d.wins +
-      "</small><p>已裝備</p>" +
-      d.gear
-        .map(
-          (it, i) =>
-            '<div class="item">' +
-            ["兵器", "衣甲", "足具", "指環"][i] +
-            "　" +
-            (it ? description(it) : "—") +
-            "</div>",
-        )
-        .join("") +
-      "<p>背包　·　點選裝備以替換</p>" +
-      (d.bag.length
-        ? d.bag
-            .map(
-              (it, i) =>
-                '<button class="item" data-item="' +
-                i +
-                '">' +
-                description(it) +
-                "</button>",
-            )
-            .join("")
-        : "靠近戰利品後點選拾取"),
+      "</small>",
+    '<section class="inventory"><section><h3>已裝備</h3><div class="stock" tabindex="0" aria-label="已裝備">' +
+      gear +
+      "</div></section>" +
+      "<section><h3>背包 · " +
+      d.bag.length +
+      ' 件　<small>上下滑動 · 點選換裝</small></h3><div class="stock" tabindex="0" aria-label="背包物品">' +
+      (items || "<p>靠近戰利品後點選拾取</p>") +
+      "</div></section></section>",
   );
+  panel.querySelectorAll(".stock").forEach((node, i) => {
+    node.scrollTop = offsets[i];
+  });
   panel.querySelectorAll<HTMLButtonElement>("[data-item]").forEach(
     (b) =>
       (b.onclick = () => {
@@ -407,6 +420,22 @@ function cast(i: number, a?: number, range = 5) {
   if (!g.cast(id, a, range) && g.mp < g.spec(id).price) say("靈力不足");
 }
 function input() {
+  // Safari can ignore the viewport zoom limit. Gameplay uses Pointer Events,
+  // so cancel native tap gestures only on surfaces that need no click or scroll.
+  for (const surface of [canvas, el("#pad"), el("#actions")]) {
+    surface.addEventListener(
+      "touchend",
+      (e) => {
+        if (e.cancelable) e.preventDefault();
+      },
+      { passive: false },
+    );
+  }
+  document.addEventListener("dblclick", (e) => e.preventDefault());
+  document.addEventListener("gesturestart", (e) => e.preventDefault(), {
+    passive: false,
+  });
+
   addEventListener("pointerdown", resume);
   addEventListener("keydown", resume);
   window.onkeydown = (e) => {

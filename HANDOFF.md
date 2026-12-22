@@ -54,3 +54,7 @@ iPhone WebGPU 中畫質固定 100 怪戰鬥，60.03 秒、121 次施放，平均
 ### M02 發布確認 · 2026-12-22 台灣
 
 正式遊戲對應 c233384，Actions 50935568271 成功，Pages revision 相符。後續紀錄及診斷腳本不改動遊戲。詳見 docs/m02/QA.md 與 docs/m02/NOTION.md。M02 真機及長時間穩定性待驗證，尤其百怪期末 JS heap 偏高。無法唯一識別 Notion 專案頁，尚未線上回填。未啟動 M03。
+
+### 2026-12-22 台灣 · M02 手機修正
+
+src/main.ts 與 src/style.css 調整遊戲手勢與雙欄背包；scripts/inventory.mjs 驗證連點視窗、雙欄滑動、末件換裝及捲動位置。Vitest 49 項通過，Vite 建置成功。維持 v1 存檔。實機 Safari 雙點行為待確認。
