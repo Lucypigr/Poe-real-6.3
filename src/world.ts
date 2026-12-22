@@ -1,3 +1,4 @@
+import { initialScale } from "./perf";
 import { lightingBudget } from "./budget";
 import { engraver, imprint } from "./engraving";
 import { hues } from "./runes";
@@ -44,7 +45,9 @@ export async function world(
     engine = new B.Engine(canvas, q >= 2);
     if (engine.webGLVersion < 2) throw Error("需要 WebGL 2");
   }
-  engine.setHardwareScalingLevel([1.45, 1.18, 1, 0.83][q]);
+  engine.setHardwareScalingLevel(
+    initialScale(q, canvas.clientWidth, canvas.clientHeight, devicePixelRatio),
+  );
   const scene = new B.Scene(engine),
     camera = new B.FreeCamera("eye", new V(0, 12, -12), scene);
   const instrumentation = new B.SceneInstrumentation(scene);

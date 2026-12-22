@@ -105,3 +105,25 @@ it("replays identical trial inputs including crit and loot RNG", () => {
   }
   expect(run()).toEqual(run());
 });
+
+it("preserves fine detail on Retina while bounding the render target", () => {
+  const scales = [0, 1, 2, 3].map((q) => initialScale(q, 874, 348, 3));
+  expect(scales).toEqual([1, 1 / 1.35, 1 / 1.65, 0.5]);
+  expect(initialScale(1, 874, 348, 2)).toBe(scales[1]);
+  expect(initialScale(1, 874, 348, 1)).toBe(1.18);
+  expect(initialScale(2, 874, 348, 1.25)).toBe(0.8);
+  for (const [q, cap] of [960000, 1500000, 2300000, 3800000].entries()) {
+    expect(
+      (1920 * 1080) / initialScale(q, 1920, 1080, 3) ** 2,
+    ).toBeLessThanOrEqual(cap + 1);
+  }
+});
+
+it("recovers Retina density without reducing medium below CSS resolution", () => {
+  const target = initialScale(1, 874, 348, 3);
+  let scale = target;
+  for (let i = 0; i < 20; i++) scale = adapt(scale, target, 18, false).scale;
+  expect(scale).toBe(1);
+  for (let i = 0; i < 20; i++) scale = adapt(scale, target, 60, false).scale;
+  expect(scale).toBe(target);
+});

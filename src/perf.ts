@@ -15,9 +15,19 @@ export function config(p: URLSearchParams) {
     adaptive: p.get("scale") === "auto",
   };
 }
-export function initialScale(q: number, width: number, height: number) {
+export function initialScale(
+  q: number,
+  width: number,
+  height: number,
+  dpr = 1,
+) {
+  // Babylon uses inverse pixel density. Keep the desktop baseline and cap
+  // both DPR amplification and total pixels on tablets and large displays.
+  const desktop = [1.45, 1.18, 1, 0.83][q];
+  const density = Math.min(Math.max(1, dpr), [1, 1.35, 1.65, 2][q]);
+  const scale = dpr > 1 ? Math.min(desktop, 1 / density) : desktop;
   return Math.max(
-    [1.45, 1.18, 1, 0.83][q],
+    scale,
     Math.sqrt((width * height) / [960000, 1500000, 2300000, 3800000][q]),
   );
 }
@@ -30,7 +40,7 @@ export function adapt(
   const next = Math.max(
     min,
     Math.min(
-      Math.max(min, 1.85),
+      min < 1 ? 1 : Math.max(min, 1.85),
       scale + (fps < 27 ? 0.12 : fps > 51 ? -0.06 : 0),
     ),
   );

@@ -100,3 +100,7 @@ M03 觸控回歸發現替換已填符文後選取跳到下一槽，導致立即�
 ### 2026-12-22 台灣 · M03.1 正式站驗收
 
 [38792d2](https://github.com/Lucypigr/Poe-real-6.3/commit/38792d252c29d330b091a1eaaf2d270e4716f2be) 已由 [Actions](https://github.com/Lucypigr/Poe-real-6.3/actions/runs/51073353019) 部署，Pages 版號與七檔比對一致。136 項通過，地城重試在獨立 runner 通過。WebKit 觸控模擬及 12 組短戰另驗。[畫面與限制](m031/QA.md) · [效能](m031/perf.md)。百怪繪製負擔部分下降，SwiftShader 整體幀率未回到 M03，真機待驗。Notion 目標頁未確認。
+
+### 2026-12-22 台灣 · M03.1 手機畫面模糊
+
+修正高密度螢幕中檔低於 CSS 解析度的取樣問題，低至極高分別限制為 1、1.35、1.65、2 倍，保留像素預算。設定顯示實際尺寸。未修改玩法、存檔與觸控座標。npm test -- --maxWorkers=1 共 138 項通過，npm run build 通過。[模擬裝置前後畫面與限制](m031/clarity/README.md)。

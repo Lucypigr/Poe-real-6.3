@@ -625,7 +625,6 @@ function input() {
   document.onvisibilitychange = () => {
     if (document.hidden) clear();
   };
-  window.onresize = () => w.engine.resize();
 }
 function settings() {
   dialog(
@@ -650,6 +649,7 @@ function settings() {
         .map((n, i) => '<option value="' + i + '">' + n + "</option>")
         .join("") +
       '</select> <select id="api"><option value="auto">自動</option><option value="gl">WebGL 2</option><option value="gpu">WebGPU</option></select></p><small>' +
+      `渲染 ${canvas.width} × ${canvas.height} · ` +
       w.engine.name +
       " · " +
       w.engine.getFps().toFixed(1) +
@@ -692,10 +692,16 @@ if (!monitor) {
 let gpuCount = 0;
 if (!test) input();
 let reduced = false;
+function targetScale() {
+  return initialScale(
+    q,
+    canvas.clientWidth,
+    canvas.clientHeight,
+    devicePixelRatio,
+  );
+}
 function resize() {
-  const scale = initialScale(q, innerWidth, innerHeight);
-  w.engine.setHardwareScalingLevel(scale);
-  w.engine.resize();
+  w.engine.setHardwareScalingLevel(targetScale());
 }
 resize();
 window.onresize = resize;
@@ -846,12 +852,7 @@ w.engine.runRenderLoop(() => {
   ) {
     adjust = 0;
     const current = w.engine.getHardwareScalingLevel();
-    const next = adapt(
-      current,
-      initialScale(q, innerWidth, innerHeight),
-      w.engine.getFps(),
-      reduced,
-    );
+    const next = adapt(current, targetScale(), w.engine.getFps(), reduced);
     const gpu = gpuTimer.captureGPUFrameTime
       ? gpuTimer.gpuFrameTimeCounter
       : null;
