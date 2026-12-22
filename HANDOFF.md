@@ -64,3 +64,7 @@ src/main.ts 與 src/style.css 調整遊戲手勢與雙欄背包；scripts/invent
 ### 2026-12-22 台灣 · M03 候選
 
 前版保留在 restore-m02（20badaa）。0.3.0 由「符」選 36 技能、48 符文、十二流派，Lv.6 開第三槽，Lv.7 集齊。src/grimoire.ts、runes.ts、game.ts 維護 ID 與作用。沿用 rift-oath.m01 的 version 1，載入時補 24 列及三個配置記錄，勿重排技能與物品。遇格式錯誤保留原文。舊版無法直接讀取 36 列配置，回退程式前須另存新版資料。已核對 npm test -- --maxWorkers=1、npm run build 和 scripts/paths.mjs。詳見 docs/m03/QA.md。等待實機資料，未涉及下一里程碑。
+
+### 2026-12-22 台灣 · M03 正式驗收
+
+首版 c4e4248 的符文換拔驗收失敗，未部署。修正後 5f779e5970d4ef75abfbd75e691ca33918effb7c 由 Actions 51048846453 部署，Pages revision、HTML、入口 JS、CSS 及巨像操作核對成功。後續提交只含腳本及驗收紀錄。見 docs/m03/QA.md、perf.md 和 NOTION.md。WebGPU 和 WebGL 2 在軟體渲染環境驗證，請勿以此評估 iPhone。建議下一次實機先從 ?perf=1&api=gpu&q=1&scene=battle&stress=20&seconds=60&scale=auto 取得 60 秒結果。保持手機橫向及前景。Notion 尚無唯一的專案頁。未修改大型天賦、製作及經濟系統。

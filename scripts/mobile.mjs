@@ -15,8 +15,9 @@ try {
   await p.evaluate(() =>
     localStorage.setItem("rift-oath.m01", "preserve-this"),
   );
-  for (const [key, val] of Object.entries({ api, scene, seconds, stress, q }))
+  for (const [key, val] of Object.entries({ api, seconds, stress, q, scene }))
     await p.locator("select[name=" + key + "]").selectOption(val);
+  assert.equal(await p.locator("select[name=stress]").inputValue(), stress);
   if (process.argv[8] === "auto")
     await p.selectOption("select[name=scale]", "auto");
   await p.screenshot({ path: "evidence/choose.jpg" });

@@ -84,3 +84,7 @@ M02 候選 c233384 已由 [Actions 50935568271](https://github.com/Lucypigr/Poe-
 由 20badaa 延續。新增 24 項主動、36 枚符文、三槽成長、十二流派和三組保存。更新戰鬥來源、觸發限制、傳染、回程、召喚、格擋、Web Audio、技能網格與百怪負載。保留舊地城、背包修正及效能工具。基準 49 項，擴充後 130 項通過，編譯建置成功。Chromium 觸控十二組配置皆有命中，重載恢復，32 件背包末件換裝通過。詳見 docs/m03/QA.md。
 
 M03 觸控回歸發現替換已填符文後選取跳到下一槽，導致立即拔除指向另一枚。修正為只在填空時移到下一個空位。沿用 scripts/resonance.mjs 原操作和斷言。
+
+### 2026-12-22 台灣 · M03 發布與證據
+
+首版 Actions 51047796803 於符文換拔失敗，修正保留原槽後 5f779e5 由 [Actions 51048846453](https://github.com/Lucypigr/Poe-real-6.3/actions/runs/51048846453) 驗收及部署，回讀正式入口檔案相符。130 項通過。三組標準及三組高負載各跑 60 秒，另以 3a022bd 重測基準。scripts/mobile.mjs 在特殊場景鎖定前先選怪物數量並回讀，scripts/folio.mjs 增加總覽錄影模式。詳見 [驗收](m03/QA.md)、[數據](m03/perf.md) 與 [Notion 增量](m03/NOTION.md)。此筆日誌不變動部署程式。iPhone Safari 新版真機驗收尚缺，未取得可唯一識別的 Notion 專案頁。

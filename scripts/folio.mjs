@@ -1,18 +1,20 @@
 import { browser, page, base, errors } from "./browser.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
+const survey = process.env.SURVEY === "1";
 const tag = process.argv[2],
   ids = process.argv.slice(3).map(Number);
 const dir = "evidence/" + tag;
 fs.mkdirSync(dir, { recursive: true });
 try {
   const p = await page();
+  if (survey) await p.setViewportSize({width: 640, height: 360});
   await p.addInitScript(() => {
     let s = 1101;
     Math.random = () =>
       (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
   });
-  await p.goto(base + "?probe&api=gl&q=1&fixed&stress=20");
+  await p.goto(base + "?probe&api=gl&q=" + (survey ? 0 : 1) + "&fixed&stress=20");
   await p.waitForSelector("#hud");
   await p.evaluate(async () => {
     w.engine.stopRenderLoop();
@@ -58,14 +60,14 @@ try {
       w.draw(g, 0.01, 0);
       if (!g.cast(id, id >= 8 ? undefined : 0)) throw Error("cast " + id);
     }, id);
-    for (let frame = 0; frame < 20; frame++) {
-      const data = await p.evaluate(async () => {
+    for (let frame = 0; frame < (survey ? 12 : 20); frame++) {
+      const data = await p.evaluate(async (steps) => {
         const g = getGame();
-        for (let i = 0; i < 6; i++) g.tick(1 / 60);
+        for (let i = 0; i < steps; i++) g.tick(1 / 60);
         if (g.mine && g.clock > g.mine.end - 4) g.cast(33);
         const events = g.fx.splice(0);
         events.forEach(w.effect);
-        w.draw(g, 0.1, 0);
+        w.draw(g, steps / 60, 0);
         if (events.length) {
           await w.scene.whenReadyAsync();
           w.scene.render();
@@ -74,7 +76,7 @@ try {
           .querySelector("canvas")
           .toDataURL("image/jpeg", 0.956)
           .split(",")[1];
-      });
+      }, survey ? 10 : 6);
       fs.writeFileSync(
         dir + "/" + String(index++).padStart(3, "0") + ".jpg",
         Buffer.from(data, "base64"),
