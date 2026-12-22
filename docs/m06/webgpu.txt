@@ -1,11 +1,11 @@
-BJS - [20:03:07]: Babylon.js v8.56.2 - WebGPU1 engine
-[ 'WebGPU', 306712273, 669 ]
+BJS - [20:15:43]: Babylon.js v8.56.2 - WebGPU1 engine
+[ 'WebGPU', 2178197739, 691 ]
 normal loop {
-  loadMs: 17664.79999999702,
-  frames: 10,
+  loadMs: 34003,
+  frames: 13,
   activeMeshes: 74,
   draws: 14,
-  heap: 81285152
+  heap: 81788569
 }
-BJS - [20:04:08]: Babylon.js v8.56.2 - WebGPU1 engine
+BJS - [20:16:44]: Babylon.js v8.56.2 - WebGPU1 engine
 PASS entry & rejoin

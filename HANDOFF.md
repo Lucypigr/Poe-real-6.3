@@ -124,3 +124,7 @@ M04 [fee0c15](https://github.com/Lucypigr/Poe-real-6.3/commit/fee0c15f56c99170d4
 從 main a796ac8、Pages 程式 92c3de5 接續。入口「境」或 M，互動按 F。生成、門、碰撞、事件、導引及資料快照在 src/atlas.ts，遊戲接線在 game.ts 和 main.ts，地圖 UI 在 atlas-ui.ts，渲染分區在 courts.ts 與 world.ts。勿變更既有技能、裝備、星脈 ID 或直接用新生成器重建舊實例。舊角色無 atlas 時補預設值，未知實例版本拒絕覆寫。
 
 執行 npm ci、npm test、npm run build，再以靜態站 BASE 執行 scripts/pilgrim.mjs 與 scripts/voyage.mjs。測試角色及證據範圍見 docs/m06。第一次試玩發現安全區播放舊敵人死亡動畫，已按區域回收並複核。北牆留出側龕，深林粒子改用透明混合。仍待 iPhone 和 Android 真機、完整長時間硬體觀測與美術評核。未進入 M07。
+
+### M06 正式驗收 · 2026-12-23
+
+程式 494125c，Actions 51157392096 完成，Pages revision 與 11 項檔案核對一致。13 套 241 項通過。補交文件使用 [skip ci]。完整報告及操作錄影見 docs/m06。空間索引改用可重用陣列，碰撞半徑不變。固定試煉 50、100 怪的 SwiftShader 平均幀率較 M05 低，保留全部樣本。無指定 Notion 專案頁時使用 docs/m06/NOTION.md。待真機測試。

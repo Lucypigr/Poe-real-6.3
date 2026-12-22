@@ -132,3 +132,5 @@ M04 [fee0c15](https://github.com/Lucypigr/Poe-real-6.3/commit/fee0c15f56c99170d4
 ## 2026-12-23 台灣 · M06 0.6.0 遠征
 
 新增六區、三難度、48 房模組、12 個房內事件、六類環境傷害、迷霧地圖、支路和紀錄。主線首領連動解鎖、經驗、天賦與主題額外掉落。保留 M05、Babylon.js 8.56.2、WebGPU 和 WebGL 2。程式使用場景分房及非同步預建。實測 [M06 紀錄](m06/) 涵蓋 10,000 Seed、18 組備援、六區控制戰鬥與存檔往返。軟體渲染資料不能評估 iPhone 熱穩定性。
+
+[494125c](https://github.com/Lucypigr/Poe-real-6.3/commit/494125c894dc8b18551a18b891c832f9c0101bb6) 已部署。[Actions](https://github.com/Lucypigr/Poe-real-6.3/actions/runs/51157392096) 241/241。六區巡禮主線控制試玩全部返航。分區及碰撞修正後重跑，含 12 項事件獨立測試。[效能](m06/PERF.md) 與 [地城影像](m06/README.md) 分開記錄。手機真機及長時間熱穩定性尚未驗證。
