@@ -76,3 +76,5 @@ M02 候選 c233384 已由 [Actions 50935568271](https://github.com/Lucypigr/Poe-
 ### 2026-12-22 台灣 · M02 手機連點與背包修正
 
 從 main 999fb07 接續。遊戲觸控區抑制瀏覽器原生連點和縮放手勢，對話框保留垂直滑動。背包改雙欄獨立捲動、固定標頭與關閉鍵，換裝保留位置。不改戰鬥或存檔。874×348 舊版滿裝時第一件背包物品 y=516，新版 y=104。[原畫面](m02/mobile/oldbag.jpg) · [雙欄](m02/mobile/bag.jpg) · [清單底部](m02/mobile/bag-end.jpg)。Chromium 觸控模擬，合成 32 件物品及四件滿詞綴裝備，測試 874×348、667×320、568×280。舊版雙點放大無法在 Chromium 重現，iPhone Safari 真機仍待確認。
+
+[Actions 51035988298](https://github.com/Lucypigr/Poe-real-6.3/actions/runs/51035988298) 驗收與部署成功，Pages revision.txt 對應 3a022bdffac04321c64b19ec0521e8e13ffaf7b1。以 curl 讀取正式站檔案交給 Chromium Playwright 回測，雙欄捲動、末件換裝、關閉、縮放與視窗位置通過。另於 Linux [WebKit 27.2 觸控模擬](m02/mobile/webkit.jpg) 874×348 DPR 3 點兩下場景及技能鍵，換裝與關閉後 scale=1、scrollX/Y=0。未驗證 iPhone 實機。

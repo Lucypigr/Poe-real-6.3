@@ -58,3 +58,5 @@ iPhone WebGPU 中畫質固定 100 怪戰鬥，60.03 秒、121 次施放，平均
 ### 2026-12-22 台灣 · M02 手機修正
 
 src/main.ts 與 src/style.css 調整遊戲手勢與雙欄背包；scripts/inventory.mjs 驗證連點視窗、雙欄滑動、末件換裝及捲動位置。Vitest 49 項通過，Vite 建置成功。維持 v1 存檔。實機 Safari 雙點行為待確認。
+
+手機修正版 3a022bd 已上線，Actions 51035988298 成功，正式站檔案回測與 WebKit 模擬結果見 docs/DEVLOG.md。
