@@ -122,3 +122,7 @@ M04 [fee0c15](https://github.com/Lucypigr/Poe-real-6.3/commit/fee0c15f56c99170d4
 [40e9041](https://github.com/Lucypigr/Poe-real-6.3/commit/40e9041e550877a65ddd86ee1e1e9b8cf146948f) 經 [Actions 51117916292](https://github.com/Lucypigr/Poe-real-6.3/actions/runs/51117916292) 建置、驗收與部署成功。[正式遊戲](https://lucypigr.github.io/Poe-real-6.3/?v=40e9041) · [手機效能入口](https://lucypigr.github.io/Poe-real-6.3/?perf=1) · [補驗報告](https://github.com/Lucypigr/Poe-real-6.3/blob/main/docs/m04/rig/README.md)。
 
 本機與 CI 各通過 175/175。遠端六招通關、讀檔、重挑、多指搖桿與施放、32 件背包滑動換裝、握姿及池化檢查通過。revision.txt 核對完整程式 SHA，入口、兩份 JS、CSS、環境貼圖、地城貼圖與 Votary.glb 均和本機產物逐位元組相符。後續只提交報告。Vite 大型分塊及既有 Actions 的 Node 20 相容提示仍存在。iPhone 與 Android 真機待驗。
+
+## 2026-12-23 · M05 裂界星脈
+
+新增雙向星圖、配點與重置確認、專精階段、五格草稿、重複讀檔修復和百怪星脈試煉。TypeScript、Vite 與本機 Vitest 211/211 通過。使用 [固定戰鬥紀錄](m05/battles.csv) 檢查 108 場首領與怪群。三種百怪壓測分別完整模擬 3600 步。保留 M04 技能與裝備值，沒有新增付費依賴或改動渲染器。

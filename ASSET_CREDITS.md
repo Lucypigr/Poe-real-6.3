@@ -98,3 +98,7 @@ npm run build
 ## M04 補驗｜Heir 與 Twin
 
 專案原創 scripts/forge.py 的 heirlooms() 生成 24 組傳奇飾件與四組左手副本。共用既有 Votary.glb 骨架、金屬材質與頂點色。左手武器改綁 handslot.l。以既有 public/Knight.glb 和 NumPy、SciPy 離線重建，執行 python scripts/forge.py。上方 KayKit 來源與 CC0 條款沿用。本批未引入外部模型、紋理、付費服務或額外授權條件。docs/m04/rig 影像來自專案實際 Babylon 場景。
+
+## M05 · 2026-12-23
+
+裂界星脈的六域徽記、切面寶石、輻射星冠、星軌與框線由本專案以 SVG 路徑和 CSS 漸層原創繪製，見 src/starmap.ts、src/starmap.css。使用瀏覽器既有字型。戰鬥追加效果沿用已有授權紀錄的 M03.1 素材。本次沒有新增外部模型、字型、付費 API 或外部素材授權。

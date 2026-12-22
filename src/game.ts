@@ -1,4 +1,13 @@
 import {
+  blankStars,
+  fee,
+  legal,
+  node,
+  rank,
+  readStars,
+  type Plan,
+} from "./stars";
+import {
   bases,
   mods,
   blank,
@@ -104,6 +113,7 @@ export const spawn = (kind: number, x: number, z: number, elite = -1) => ({
 export type Enemy = ReturnType<typeof spawn>;
 export type FX = { id: number; p: P; to: P; a: number; value?: number };
 export const fresh = () => ({
+  stars: blankStars(),
   profiles: Array<{ bar: number[]; sockets: number[][] } | null>(3).fill(null),
   bar: [0, 1, 2, 3, 4, 5],
   sockets: skills.map(() => [] as number[]),
@@ -169,6 +179,7 @@ export function restore(raw: string) {
   )
     throw Error("符文存檔異常");
   migrate(d);
+  d.stars = readStars(d.stars, d.level);
   return d as ReturnType<typeof fresh>;
 }
 type Cast = {
@@ -322,12 +333,28 @@ export class Game {
     const main = this.data.gear[0];
     return main?.level ? typesOf[main.base] : -1;
   }
+  potency(c: Cast) {
+    const id = c.id;
+    return (
+      (skills[id][5] +
+        this.stats[0] * (c.rs.includes(41) ? 2 : 1) +
+        this.data.level * 2) *
+      (id < 6 ? 1 + this.stats[10 + id] / 50 : 1)
+    );
+  }
   spec(id: number): Cast {
     const rs = this.data.sockets[id],
       has = (r: number) => rs.includes(r),
       fast =
         (has(6) ? 0.75 : 1) /
-        (1 + this.stats[tags[id].includes("attack") ? 40 : 41] / 100) /
+        (1 +
+          (tags[id].includes("attack")
+            ? this.stats[40] * (this.cores.has(0) ? 0.5 : 1) +
+              (this.cores.has(1) && this.beatEnd > this.clock
+                ? this.beat * 6
+                : 0)
+            : this.stats[41]) /
+            100) /
         (this.oath > this.clock
           ? tags[id].includes("attack")
             ? 1.35
@@ -338,13 +365,14 @@ export class Game {
         Math.max(0.5, 1 - this.stats[17] / 100) *
         (has(42) ? 0.55 : 1) *
         (this.weapon === 8 && tags[id].includes("spell") ? 0.88 : 1),
+      pay = has(43) ? 1 : this.cores.has(10) ? 0.4 : 0,
       s = skills[id];
     return {
       id,
       rs,
       root: { id: 0, budget: 2048, hits: 0, repeat: false },
       blood:
-        ((has(43) ? cost : 0) + (id === 35 ? Math.ceil(this.max * 0.15) : 0)) *
+        (pay * cost + (id === 35 ? Math.ceil(this.max * 0.15) : 0)) *
         Math.max(0.5, 1 - this.stats[95] / 100),
       area:
         (this.weapon === 2 && [4, 13].includes(id)
@@ -356,6 +384,9 @@ export class Game {
         (has(4) ? 1.35 : 1) *
         (has(5) ? 0.75 : 1),
       power:
+        (this.cores.has(10) && pay * cost > 0 ? 1.22 : 1) *
+        (this.cores.has(8) && tags[id].includes("minion") ? 0.85 : 1) *
+        (this.cores.has(9) && id === 29 ? 1.75 : 1) *
         (this.weapon === 3 && tags[id].includes("charge") ? 1.18 : 1) *
         (this.oath > this.clock ? 1.5 : 1) *
         (has(18) ? 1.4 : 1) *
@@ -373,7 +404,7 @@ export class Game {
           (has(18) ? 1.25 : 1) *
           (has(22) ? 1.5 : 1) +
         (has(34) ? 0.4 : 0),
-      price: has(43) ? 0 : cost,
+      price: cost * (1 - pay),
       cool: s[3] * fast * Math.max(0.5, 1 - this.stats[16] / 100),
     };
   }
@@ -440,6 +471,58 @@ export class Game {
           [3, 0, 28],
         ].map(([k, x, z]) => spawn(k, x, z));
   }
+  private chosen = new Set<number>();
+  cores = new Set<number>();
+  private stage(j: number) {
+    return this.data.stars.job === j ? rank(this.data.level) : 0;
+  }
+  private beat = 0;
+  private beatEnd = 0;
+  private counters = 0;
+  private counterEnd = 0;
+  configure(p: Plan, slot = -1, writable = () => true) {
+    const d = this.data,
+      old = d.stars;
+    if (
+      !Number.isInteger(slot) ||
+      slot < -1 ||
+      slot >= 5 ||
+      !legal(p, slot < 0 ? d.level : 16) ||
+      !writable()
+    )
+      return false;
+    const cost = slot < 0 ? fee(old, p, d.level) : 0;
+    if (cost > d.materials[0]) return false;
+    const next = { ids: p.ids.slice(), job: p.job };
+    d.stars = { ...old, plans: old.plans.slice() };
+    if (slot < 0) Object.assign(d.stars, next);
+    else d.stars.plans[slot] = next;
+    d.materials[0] -= cost;
+    try {
+      this.save();
+      if (!writable()) throw Error();
+    } catch {
+      d.stars = old;
+      d.materials[0] += cost;
+      return false;
+    }
+    if (slot < 0) {
+      this.beat = this.counters = 0;
+      this.recalc();
+      // Retire summons whose snapshotted power or count would violate the new contract.
+      if (
+        [8, 9].some(
+          (k) =>
+            old.job === k ||
+            p.job === k ||
+            this.cores.has(k) ||
+            old.ids.some((id) => node(id).core === k),
+        )
+      )
+        this.spirits.length = 0;
+    }
+    return true;
+  }
   recalc() {
     this.stats.fill(0);
     this.uniques.clear();
@@ -453,6 +536,13 @@ export class Game {
         if (i.unique != null) this.uniques.add(i.unique);
       }
     if (this.data.gear[6] && dual(this.data.gear[6]!.base)) this.stats[40] += 6;
+    this.chosen = new Set(this.data.stars.ids);
+    this.cores.clear();
+    for (const id of this.data.stars.ids) {
+      const n = node(id);
+      if (n.core >= 0) this.cores.add(n.core);
+      for (const [k, v] of n.attrs) this.stats[k] += v;
+    }
     this.combo = this.streak = 0;
     this.charged = false;
     this.shield = Math.min(this.shield, this.max * 0.5);
@@ -516,6 +606,8 @@ export class Game {
       !Number.isFinite(direction ?? 0)
     )
       return false;
+    if (this.cores.has(9) && tags[id].includes("minion") && id !== 29)
+      return false;
     if (id === 33 && this.mine) {
       this.recell();
       this.detonate();
@@ -553,6 +645,10 @@ export class Game {
             : 5,
       ),
     );
+    if (this.cores.has(1) && tags[id].includes("attack")) {
+      this.beat = this.beatEnd > this.clock ? Math.min(5, this.beat + 1) : 1;
+      this.beatEnd = this.clock + 1.5;
+    }
     this.hp -= spec.blood;
     if (spec.blood && this.uniques.has(14)) this.ward(spec.blood);
     if (this.charged && this.uniques.has(3) && tags[id].includes("attack")) {
@@ -621,7 +717,10 @@ export class Game {
       c,
       left: key === 24 ? 3 * c.time : 3,
       next: old?.next ?? span,
-      stacks: key === 25 ? Math.min((old?.stacks ?? 0) + 1, 5) : 1,
+      stacks:
+        key === 25
+          ? Math.min((old?.stacks ?? 0) + 1, this.cores.has(7) ? 7 : 5)
+          : 1,
       x: m.x,
       z: m.z,
       gen,
@@ -644,7 +743,7 @@ export class Game {
         d.left -= dt;
         if (d.next <= 1e-7) {
           d.next += k === 24 ? 0.5 : 1;
-          if (k === 24 && d.gen < 2) {
+          if (k === 24 && d.gen < (this.stage(7) >= 3 ? 4 : 2)) {
             const n = this.near(m, 3).find(
               (n) => n !== m && !this.dots.get(n)?.has(24),
             );
@@ -682,6 +781,22 @@ export class Game {
     this.emit(55, at, at, 3 * c.area);
     const echo = this.near(at, 4 * c.area)[0];
     this.burst(c, at, 3 * c.area);
+    if (this.stage(3) >= 3)
+      this.later(0.55, () => {
+        this.emit(55, at, at, 2);
+        this.burst(c, at, 2, 0.6, true);
+      });
+    if (this.cores.has(3)) {
+      const targets = this.near(at, 6)
+        .slice(0, 2)
+        .map((m) => ({ x: m.x, z: m.z }));
+      targets.forEach((pos, i) =>
+        this.later(0.2 + i * 0.2, () => {
+          this.emit(55, pos, pos, 2);
+          this.burst(c, pos, 2, 0.35, true);
+        }),
+      );
+    }
     if (echo && this.uniques.has(20))
       this.later(0.24, () => {
         this.emit(55, echo, echo, 2);
@@ -691,7 +806,16 @@ export class Game {
   private summon(c: Cast) {
     const k = c.id,
       has = (r: number) => c.rs.includes(r);
-    const count = (k === 28 ? 3 : has(11) ? 2 : 1) + Number(has(36));
+    if (k === 28 && this.chosen.has(139)) this.ward(4);
+    if (this.cores.has(9)) {
+      if (k !== 29) return;
+      this.spirits.length = 0;
+    }
+    const count = this.cores.has(9)
+      ? 1
+      : (k === 28 ? 3 + Number(!!this.stage(8)) : has(11) ? 2 : 1) +
+        Number(has(36)) +
+        Number(this.cores.has(8));
     for (let i = 0; i < count; i++) {
       if (k === 11 && this.spirits.filter((s) => s.cast.id === 11).length >= 4)
         this.spirits.splice(
@@ -710,7 +834,10 @@ export class Game {
         cast: c,
         hp:
           ((k === 29 ? 280 : 60) + this.data.level * 5) *
-          (1 + this.stats[71] / 100),
+          (1 + this.stats[71] / 100) *
+          (k === 29
+            ? (this.cores.has(9) ? 2 : 1) * (this.stage(9) ? 1.5 : 1)
+            : 1),
         left:
           (k === 29 ? 12 : k === 28 || k === 30 ? 10 : 9) *
           c.time *
@@ -875,7 +1002,7 @@ export class Game {
         this.mine = {
           at: q,
           c,
-          end: this.clock + (this.uniques.has(21) ? 1 : 5),
+          end: this.clock + (this.uniques.has(21) ? 1 : this.stage(3) ? 2 : 5),
         };
         break;
       case 34:
@@ -909,7 +1036,9 @@ export class Game {
       limit:
         (c.id === 16 ? 6 : c.id === 7 ? 4 : 1) +
         (c.rs.includes(1) ? 3 : 0) +
-        Number(!parent && this.weapon === 6),
+        Number(!parent && this.weapon === 6) +
+        Number(!parent && !!this.stage(2)) +
+        Number(!parent && this.chosen.has(49)),
       fork: !!parent,
       used: new Set(parent ? [parent] : []),
     });
@@ -991,7 +1120,9 @@ export class Game {
             !s.fork &&
             !s.back &&
             s.used.size === 1 &&
-            (c.rs.includes(2) || (this.uniques.has(4) && this.ready(104, 0.2)))
+            (c.rs.includes(2) ||
+              (this.stage(2) >= 3 && this.ready(202, 0.5)) ||
+              (this.uniques.has(4) && this.ready(104, 0.2)))
           )
             for (const off of [-0.48, 0.48]) this.launch(c, s, s.a + off, m);
           if (--s.limit <= 0) {
@@ -1003,7 +1134,9 @@ export class Game {
       if (
         s.left <= 0 &&
         !s.back &&
-        (c.id === 16 || c.rs.includes(12) || (!s.fork && this.uniques.has(5)))
+        (c.id === 16 ||
+          c.rs.includes(12) ||
+          (!s.fork && (this.uniques.has(5) || this.cores.has(2))))
       ) {
         s.back = true;
         s.left = 24;
@@ -1068,6 +1201,10 @@ export class Game {
       const c = s.cast,
         k = c.id;
       if (s.left <= 0 || s.hp <= 0) {
+        if (k === 28 && this.stage(8) >= 3) {
+          this.emit(55, s, s, 2);
+          this.burst(c, s, 2, 0.7, true);
+        }
         if (this.uniques.has(17) && this.ready(117, 0.2)) {
           this.emit(55, s, s, 2);
           this.burst(c, s, 2, 0.75, true);
@@ -1118,6 +1255,18 @@ export class Game {
           this.emit(k === 30 ? 48 : 23, s, enemy);
           this.damage(enemy, c, k === 31 && enemy === this.prey ? 2 : 1, s);
         }
+        if (
+          this.cores.has(8) &&
+          this.spirits.length >= 3 &&
+          this.ready(208, 0.6)
+        ) {
+          const ally = this.spirits.find((v) => v !== s)!;
+          this.emit(54, ally, enemy);
+          this.damage(enemy, c, 0.6, ally, true);
+        }
+        if (k === 29 && this.stage(9) >= 3) this.ward(12);
+        if (k === 28 && this.stage(8) >= 2)
+          this.mp = Math.min(this.mana, this.mp + 2);
         if (c.rs.includes(41)) this.mp = Math.min(this.mana, this.mp + 2);
       }
     }
@@ -1145,11 +1294,33 @@ export class Game {
       if (h.left <= 0) this.hazards.splice(i, 1);
     }
   }
+  private riposte() {
+    if (this.chosen.has(174)) this.hp = Math.min(this.max, this.hp + 3);
+    const j = this.stage(11);
+    if (j) this.mp = Math.min(this.mana, this.mp + 6);
+    if (j >= 2) this.ward(10);
+    const core = this.cores.has(11);
+    if ((core || j >= 3) && this.ready(211, core ? 0.8 : 0.6)) {
+      this.counters =
+        this.clock < this.counterEnd ? Math.min(3, this.counters + 1) : 1;
+      this.counterEnd = this.clock + 6;
+      const c = this.spec(34);
+      c.root.id = ++this.seq;
+      this.burst(
+        c,
+        this.p,
+        3,
+        (core ? 0.35 * this.counters : 0) + (j >= 3 ? 0.55 : 0),
+        true,
+      );
+    }
+  }
   private hurt(m: Enemy, at: P, r: number, power: number) {
     if (!this.hp || this.immune > 0 || dist(this.p, at) >= r) return;
     if (this.guard && this.guard.end >= this.clock) {
       const c = this.guard.c;
       this.guard = undefined;
+      this.riposte();
       this.immune = 0.25;
       this.emit(4, this.p);
       this.burst(c, this.p, 4 * c.area);
@@ -1160,6 +1331,7 @@ export class Game {
     if (this.stats[80] && this.random() < Math.min(0.4, this.stats[80] / 100)) {
       this.emit(4, this.p);
       this.immune = 0.25;
+      this.riposte();
       if (this.uniques.has(22) && this.ready(122, 0.6)) {
         const c = this.spec(34);
         c.root.id = ++this.seq;
@@ -1252,15 +1424,36 @@ export class Game {
     const { id, rs } = c,
       has = (r: number) => rs.includes(r),
       s = this.stats,
-      element = has(28) ? "冰" : elements[id];
+      element =
+        has(28) || (id === 0 && this.chosen.has(84)) ? "冰" : elements[id];
     const ailments =
       (this.dots.get(m)?.size ?? 0) + Number(m.slow > 0) + Number(!!m.burn);
+    if (!proc) {
+      if (this.cores.has(2) && tags[id].includes("shot")) factor *= 0.85;
+      if (this.cores.has(6) && element === "火") factor *= 0.85;
+      if (
+        (id === 33 && this.stage(3) >= 2) ||
+        (this.stage(7) >= 2 && this.dots.get(m)?.has(25)) ||
+        (id === 29 && this.stage(9) >= 2)
+      )
+        m.broken = this.clock + 4;
+    }
+    if (
+      element === "雷" &&
+      this.stage(4) &&
+      (this.shocked.get(m) ?? 0) > this.clock
+    )
+      factor *= 1.12;
     if (has(29)) factor *= 1 + Math.min(5, ailments) * 0.12;
     if (has(21) && m.hp < types[m.kind][1] * 0.3) factor *= 1.6;
     if (!proc && has(23)) factor *= 1 + 0.08 * Math.min(5, c.root.hits++);
     if (
       !proc &&
-      (id === 12 || id === 27 || (this.weapon === 4 && id === 6) || has(20))
+      (id === 12 ||
+        (id === 6 && this.stage(0)) ||
+        id === 27 ||
+        (this.weapon === 4 && id === 6) ||
+        has(20))
     )
       m.broken = this.clock + 4;
     const tag = tags[id],
@@ -1333,8 +1526,7 @@ export class Game {
     const v = Math.max(
       1,
       Math.round(
-        (skills[id][5] + s[0] * (has(41) ? 2 : 1) + this.data.level * 2) *
-          (id < 6 ? 1 + s[10 + id] / 50 : 1) *
+        this.potency(c) *
           (critical ? 1.5 + s[8] / 50 + (first ? s[47] / 100 : 0) : 1) *
           (m.hp < types[m.kind][1] * 0.3 ? 1 + s[19] / 50 : 1) *
           factor *
@@ -1385,7 +1577,54 @@ export class Game {
       proc,
     });
     if (!proc) {
+      if (this.chosen.size) {
+        if (
+          (id === 6 || id === 12) &&
+          this.chosen.has(19) &&
+          this.ready(319, 1)
+        )
+          this.mp = Math.min(this.mana, this.mp + 2);
+        if (id === 15 && critical && this.chosen.has(24) && this.ready(324, 1))
+          this.ward(3);
+        if (
+          (id === 33 && this.chosen.has(54)) ||
+          (id === 29 && this.chosen.has(144))
+        )
+          m.slow = Math.max(m.slow, 1);
+        if (id === 24 && this.chosen.has(114)) this.dot(m, c, 25);
+        if (id === 25 && this.chosen.has(169) && this.ready(369, 1))
+          this.mp = Math.min(this.mana, this.mp + 1);
+      }
+      if ((id === 6 || id === 12) && this.stage(0) >= 2 && this.ready(200, 1))
+        this.ward(8);
       const u = this.uniques;
+      if (this.stage(1) && tag.includes("attack") && critical) {
+        this.mp = Math.min(this.mana, this.mp + 4);
+        if (this.stage(1) >= 2) this.cd[id] = Math.max(0, this.cd[id] - 0.15);
+        if (this.stage(1) >= 3 && this.ready(201, 0.4))
+          this.damage(m, c, 0.55, m, true);
+      }
+      if (shot && this.stage(2) >= 2) m.slow = Math.max(m.slow, 1);
+      if (id === 25 && this.stage(10)) {
+        if (this.ready(210, 0.5)) this.ward(5);
+        if (this.stage(10) >= 2) this.mp = Math.min(this.mana, this.mp + 2);
+        if (this.stage(10) >= 3 && !first && this.ready(220, 1))
+          this.damage(m, c, 0.5, m, true);
+      }
+      if (
+        (id === 24 && this.stage(7)) ||
+        (this.cores.has(7) && (id === 24 || has(25) || u.has(12)))
+      ) {
+        this.dot(m, c, 25);
+        if (id === 24 && this.stage(7)) this.dot(m, c, 25);
+        if (this.cores.has(7) && this.ready(207, 1)) {
+          const other = this.near(m, 4).find((n) => n !== m);
+          if (other) {
+            this.emit(54, m, other);
+            this.dot(other, c, 25);
+          }
+        }
+      }
       if (u.has(2)) {
         this.streak = critical ? this.streak + 1 : 0;
         if (this.streak >= 3) {
@@ -1395,6 +1634,20 @@ export class Game {
       }
       if (u.has(12)) this.dot(m, c, 25);
       if (tag.includes("chain")) {
+        const charged = (this.shocked.get(m) ?? 0) > this.clock;
+        if (this.cores.has(4) && charged && this.ready(204, 0.5)) {
+          this.emit(3, this.p, m);
+          this.damage(m, c, 0.6, m, true);
+        }
+        if (this.stage(4) >= 2 && this.ready(214, 0.4))
+          this.mp = Math.min(this.mana, this.mp + 3);
+        if (this.stage(4) >= 3 && charged && this.ready(224, 0.5)) {
+          const dest = this.near(m, 5).find((n) => n !== m);
+          if (dest) {
+            this.emit(3, m, dest);
+            this.damage(dest, c, 0.5, m, true);
+          }
+        }
         if (u.has(6)) {
           const target = this.near(m, 4).find((n) => n !== m);
           if ((this.shocked.get(m) ?? 0) > this.clock)
@@ -1405,6 +1658,8 @@ export class Game {
             this.damage(target, c, 0.4, m, true);
           }
         }
+        if (this.cores.has(4) || this.stage(4) || this.chosen.has(79))
+          this.shocked.set(m, this.clock + (this.stage(4) ? 4 : 3));
         if (u.has(7) && ++this.combo % 3 === 0 && this.ready(107, 0.25)) {
           this.emit(55, m, m, 2);
           this.burst(c, m, 2, 0.5, true);
@@ -1451,9 +1706,18 @@ export class Game {
         });
       }
       if (element === "冰") {
+        if (this.cores.has(5) && m.slow > 0 && this.ready(205, 0.7)) {
+          this.emit(2, m);
+          if (m.kind === 3) this.damage(m, c, 0.5, m, true);
+          else m.freeze = 0.6 * (1 + s[64] / 100);
+          this.burst(c, m, 2, 0.35, true);
+        }
+        if (this.stage(5) >= 2 && m.slow > 0 && this.ready(215, 0.6))
+          this.ward(6);
         const shatter =
-          (m.slow > 0 || m.freeze > 0) && (rs.includes(9) || u.has(8));
-        m.slow = 2 * (1 + s[63] / 100) * (u.has(9) ? 1.5 : 1);
+          (m.slow > 0 || m.freeze > 0) &&
+          (rs.includes(9) || u.has(8) || this.stage(5) >= 3);
+        m.slow = 2 * (1 + s[63] / 100) * (u.has(9) || this.stage(5) ? 1.5 : 1);
         if (u.has(9) && this.ready(109, 0.6)) this.ward(6);
         if (id === 10 && ++m.frost >= 3) {
           m.freeze = (m.kind === 3 ? 0.18 : 0.8) * (1 + s[64] / 100);
@@ -1465,9 +1729,18 @@ export class Game {
             if (n !== m) this.damage(n, c, 0.45, m, true);
         }
       }
-      if (rs.includes(8) || (u.has(10) && element === "火")) {
-        m.burn = { cast: c, left: 3, tick: m.burn?.tick ?? 1 };
-        if (u.has(10) && this.ready(110, 1))
+      if (
+        rs.includes(8) ||
+        ((u.has(10) || this.cores.has(6) || this.stage(6)) && element === "火")
+      ) {
+        if (m.burn && this.stage(6) >= 2 && this.ready(206, 1))
+          this.mp = Math.min(this.mana, this.mp + 3);
+        m.burn = {
+          cast: c,
+          left: this.cores.has(6) ? 5 : 3,
+          tick: m.burn?.tick ?? 1,
+        };
+        if ((u.has(10) || this.stage(6) >= 3) && this.ready(110, 1))
           for (const n of this.near(m, 3)
             .filter((n) => n !== m)
             .slice(0, 2))
@@ -1475,6 +1748,8 @@ export class Game {
       }
     }
     if (!lethal) return;
+    if (m.burn && this.chosen.has(109))
+      this.mp = Math.min(this.mana, this.mp + 3);
     if (this.uniques.has(11) && m.burn && this.ready(111, 0.3)) {
       this.emit(1, m);
       this.burst(c, m, 2, 0.4, true);
@@ -1546,6 +1821,15 @@ export class Game {
     const c = this.current,
       area = c.area;
     if (id === 6 || id === 12) {
+      if (this.cores.has(0) || this.stage(0) >= 3) {
+        const at = step(this.p, this.a, 2),
+          mult =
+            (this.cores.has(0) ? 0.55 : 0) + (this.stage(0) >= 3 ? 0.45 : 0);
+        this.later(0.22, () => {
+          this.emit(17, at, at, 3 * area);
+          this.burst(c, at, 3 * area, mult, true);
+        });
+      }
       if (this.uniques.has(0)) {
         const at = step(this.p, this.a, 4.5);
         this.later(0.16, () => {

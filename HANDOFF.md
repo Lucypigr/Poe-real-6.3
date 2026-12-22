@@ -110,3 +110,7 @@ M04 [fee0c15](https://github.com/Lucypigr/Poe-real-6.3/commit/fee0c15f56c99170d4
 [40e9041](https://github.com/Lucypigr/Poe-real-6.3/commit/40e9041e550877a65ddd86ee1e1e9b8cf146948f) 經 [Actions 51117916292](https://github.com/Lucypigr/Poe-real-6.3/actions/runs/51117916292) 建置、驗收與部署成功。[正式遊戲](https://lucypigr.github.io/Poe-real-6.3/?v=40e9041) · [手機效能入口](https://lucypigr.github.io/Poe-real-6.3/?perf=1) · [補驗報告](https://github.com/Lucypigr/Poe-real-6.3/blob/main/docs/m04/rig/README.md)。
 
 本機與 CI 各通過 175/175。遠端六招通關、讀檔、重挑、多指搖桿與施放、32 件背包滑動換裝、握姿及池化檢查通過。revision.txt 核對完整程式 SHA，入口、兩份 JS、CSS、環境貼圖、地城貼圖與 Votary.glb 均和本機產物逐位元組相符。後續只提交報告。Vite 大型分塊及既有 Actions 的 Node 20 相容提示仍存在。iPhone 與 Android 真機待驗。
+
+## 2026-12-23 · M05 0.5.0
+
+從 0a94dc4 接續，原 M04 正式程式 40e9041。右上「星」或 T 進入星脈，專精頁套用當級規劃，技能書另選同名流派。已實作六域 180 節點、12 核心、12 專精三階、5 份規劃，測試程式見 tests/stars.test.ts 與 scripts/stars.mjs。保留存檔鍵 rift-oath.m01、舊版技能欄、M04 經濟及清晰度。不要重排節點。驗收詳見 [M05 紀錄](docs/m05/README.md)。iPhone Safari、Android 真機待驗。Notion 尚無可核對的開發紀錄頁。

@@ -1,3 +1,4 @@
+import { jobs, recommended } from "./stars";
 import { EngineInstrumentation } from "@babylonjs/core";
 import type { world } from "./world";
 import { config, Meter, p95, tiers, Trial } from "./perf";
@@ -11,12 +12,12 @@ type Config = ReturnType<typeof config>;
 export function setup(c: Config) {
   document.body.classList.add("lab");
   get("loading").innerHTML =
-    `<form id="choose"><small>RIFT　/　M04</small><h1>效能試煉</h1>
+    `<form id="choose"><small>RIFT　/　M05</small><h1>效能試煉</h1>
  <input type="hidden" name="perf" value="run">
  <label>渲染後端<select name="api">${options(["自動", "WebGL 2", "WebGPU"], ["auto", "gl", "gpu"])}</select></label>
  <label>畫質<select name="q">${options(tiers, ["0", "1", "2", "3"])}</select></label>
  <label>怪物數<select name="stress">${options(["20", "50", "100"])}</select></label>
- <label>場景<select name="scene">${options(["定點待機", "自動戰鬥", "百怪 · 多重投射", "百怪 · 召喚軍團", "百怪 · 持續與連鎖", "百怪 · 150 掉落", "混戰 · 召喚與掉寶"], ["static", "battle", "barrage", "summon", "cascade", "treasure", "mix"])}</select></label>
+ <label>場景<select name="scene">${options(["定點待機", "自動戰鬥", "百怪 · 多重投射 / 星痕", "百怪 · 召喚軍團 / 幽冥", "百怪 · 持續與連鎖 / 雷獄", "百怪 · 150 掉落", "混戰 · 召喚與掉寶"], ["static", "battle", "barrage", "summon", "cascade", "treasure", "mix"])}</select></label>
  <label>測試時間<select name="seconds">${options(["60 秒", "10 分鐘"], ["60", "600"])}</select></label>
  <label>畫質調節<select name="scale">${options(["固定", "自適應"], ["fixed", "auto"])}</select></label>
  <footer><a href="./">返回遊戲</a><button>開始測試</button></footer>
@@ -42,6 +43,22 @@ export function setup(c: Config) {
 export function lab(w: Awaited<ReturnType<typeof world>>, g: Game, c: Config) {
   const { engine, scene, shadows } = w;
   document.body.classList.add("lab", "running");
+  // Only the three named stress presets opt in. Standard trials stay comparable with M04.
+  const job =
+    c.mode === "barrage"
+      ? 2
+      : c.mode === "summon"
+        ? 8
+        : c.mode === "cascade"
+          ? 4
+          : -1;
+  if (job >= 0) {
+    g.data.level = 8;
+    g.save = () => {};
+    if (!g.configure(recommended(job, 8))) throw Error("星脈壓測配置無效");
+    g.hp = g.max;
+    g.mp = g.mana;
+  }
   const trial = new Trial(c.count, c.battle, c.mode),
     meter = new Meter(c.seconds);
   const trace = (g.trace = {
@@ -231,8 +248,11 @@ export function lab(w: Awaited<ReturnType<typeof world>>, g: Game, c: Config) {
     out.textContent = `${api} · ${size} · ${progress}　${g.mobs.length} 隻\n即時 ${(1000 / dt).toFixed(1)}　平均 ${meter.fps.toFixed(1)} FPS　P95 ${percent} ms　DC ${calls}`;
     copy.removeAttribute("disabled");
     report = [
-      "裂界 M04 · " + new Date().toISOString(),
+      "裂界 M05 · " + new Date().toISOString(),
       navigator.userAgent,
+      job >= 0
+        ? "星脈 · " + jobs[job] + " · " + g.data.stars.ids.length + " 點"
+        : "星脈 · 未配置",
       "Babylon 8.56.2 · " +
         (c.battle
           ? "seed 1101 · 已施放 " + trial.skill + " 次"

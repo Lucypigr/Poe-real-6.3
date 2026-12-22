@@ -1,0 +1,216 @@
+ ✓ tests/crowd.test.ts > 60 seconds at full simulation rate with 100 enemies and barrage 851ms
+ ✓ tests/crowd.test.ts > 60 seconds at full simulation rate with 100 enemies and summon 1045ms
+ ✓ tests/crowd.test.ts > 60 seconds at full simulation rate with 100 enemies and cascade 1028ms
+ ✓ tests/combat.test.ts > 裂刃 respects cooldown, windup and impact 17ms
+ ✓ tests/combat.test.ts > 焚葬 respects cooldown, windup and impact 6ms
+ ✓ tests/combat.test.ts > 霜槍 respects cooldown, windup and impact 1ms
+ ✓ tests/combat.test.ts > 雷鏈 respects cooldown, windup and impact 4ms
+ ✓ tests/combat.test.ts > 迴鋒 respects cooldown, windup and impact 7ms
+ ✓ tests/combat.test.ts > 影躍 respects cooldown, windup and impact 7ms
+ ✓ tests/combat.test.ts > 裂地重擊 respects cooldown, windup and impact 2ms
+ ✓ tests/combat.test.ts > 穿魂長矛 respects cooldown, windup and impact 4ms
+ ✓ tests/combat.test.ts > 暮影箭雨 respects cooldown, windup and impact 3ms
+ ✓ tests/combat.test.ts > 灰燼結界 respects cooldown, windup and impact 3ms
+ ✓ tests/combat.test.ts > 冰封符印 respects cooldown, windup and impact 1ms
+ ✓ tests/combat.test.ts > 幽魂召喚 respects cooldown, windup and impact 12ms
+ ✓ tests/combat.test.ts > rejects invalid targets and resource overdraft 3ms
+ ✓ tests/combat.test.ts > chain visits each target once, cannot jump a gap 12ms
+ ✓ tests/combat.test.ts > all enemy windups can be escaped 36ms
+ ✓ tests/combat.test.ts > king alternates shockwave and fast phase targeted strike 4ms
+ ✓ tests/combat.test.ts > all bases and affixes reachable, 4 rarities 36ms
+ ✓ tests/combat.test.ts > equips once, swaps without stacking, reloads and rejects corruption 8ms
+ ✓ tests/combat.test.ts > full dungeon, loot, gear, level, boss reward and next circuit 62ms
+ ✓ tests/combat.test.ts > death halts casts and retry keeps progress 2ms
+ ✓ tests/combat.test.ts > no wall tunneling 5ms
+ ✓ tests/combat.test.ts > sustains one simulated hour of enemy steering and repeated casts without invalid state 3050ms
+ ✓ tests/chapel.test.ts > requires repeated valid GPU measurements before reducing resolution 2ms
+ ✓ tests/chapel.test.ts > maps all 36 casts to visual families without reinterpreting damage or child events 5ms
+ ✓ tests/chapel.test.ts > loads a prefiltered HDR mip chain and each baked material channel 24ms
+ ✓ tests/chapel.test.ts > retains skinned attachments for every armour, boot and ring ID 17ms
+ ✓ tests/chapel.test.ts > runs 600 simulated seconds of mixed summons, projectiles, kills and drops without saving 3310ms
+ ✓ tests/chapel.test.ts > retains full dungeon lighting, limits dense caster passes and preserves ultra AO 3ms
+ ✓ tests/perf.test.ts > accepts only supported counts, backend, quality and durations 8ms
+ ✓ tests/perf.test.ts > uses a CSS pixel budget and hysteresis, recovers without overshooting preset 1ms
+ ✓ tests/perf.test.ts > uses elapsed frame intervals and nearest-rank p95, stops sampling at completion 1ms
+ ✓ tests/perf.test.ts > static and active load modes retain requested populations and isolate progress 445ms
+ ✓ tests/perf.test.ts > retains 600 s of samples under a 120 Hz display without truncating slow frames 32ms
+ ✓ tests/perf.test.ts > keeps the ten minute battle on camera with enemies engaging and no backlog 724ms
+ ✓ tests/perf.test.ts > replays identical trial inputs including crit and loot RNG 50ms
+ ✓ tests/perf.test.ts > preserves fine detail on Retina while bounding the render target 1ms
+ ✓ tests/perf.test.ts > recovers Retina density without reducing medium below CSS resolution 0ms
+ ✓ tests/m02.test.ts > loads pre-rune v1, validates bar, unlocks and swaps without duplicating 12ms
+ ✓ tests/m02.test.ts > covers every rune with compatible and incompatible bindings and preserves cast snapshot 5ms
+ ✓ tests/m02.test.ts > pierces a line once per target and splits only the first contact 8ms
+ ✓ tests/m02.test.ts > extends chain without revisits 3ms
+ ✓ tests/m02.test.ts > credits spirit kills to player, enforces cap and releases expired summons 18ms
+ ✓ tests/m02.test.ts > fire pulses refresh without recursive ignition and leech stops at max 5ms
+ ✓ tests/m02.test.ts > freeze stacks, bursts and shatters only one generation 6ms
+ ✓ tests/m02.test.ts > front shield resists more than flanking, armour and haste affect combat 6ms
+ ✓ tests/m02.test.ts > telegraphs hazards, frost and storm, bounds reinforcements and disengages 21ms
+ ✓ tests/m02.test.ts > rushers withdraw and casters retreat; elite route contains all six marks 1ms
+ ✓ tests/m02.test.ts > keeps 100 live units and bounded objects for barrage 373ms
+ ✓ tests/m02.test.ts > keeps 100 live units and bounded objects for summon 134ms
+ ✓ tests/m02.test.ts > keeps 100 live units and bounded objects for cascade 301ms
+ ✓ tests/m02.test.ts > keeps 100 live units and bounded objects for treasure 243ms
+ ✓ tests/m02.test.ts > each ordinary rig preserves sockets and reduces triangles twice 52ms
+ ✓ tests/m02.test.ts > plays the six new upper-body variations on the hero 13ms
+ ✓ tests/m02.test.ts > directed rain lands at requested range and respects maximum 3ms
+ ✓ tests/hunt.test.ts > plays repeated seeded routes with equipment decisions, rescues and reloads 584ms
+ ✓ tests/m03.test.ts > expands a genuine 12-row layout without moving any item or rune; rejects invalid growing saves 21ms
+ ✓ tests/m03.test.ts > 崩山斬 release, result & cost 4ms
+ ✓ tests/m03.test.ts > 血刃旋舞 release, result & cost 5ms
+ ✓ tests/m03.test.ts > 斷魂突襲 release, result & cost 5ms
+ ✓ tests/m03.test.ts > 裂骨連斬 release, result & cost 7ms
+ ✓ tests/m03.test.ts > 幽月刃 release, result & cost 5ms
+ ✓ tests/m03.test.ts > 碎星連射 release, result & cost 5ms
+ ✓ tests/m03.test.ts > 獵魂弩矢 release, result & cost 3ms
+ ✓ tests/m03.test.ts > 虛空散射 release, result & cost 7ms
+ ✓ tests/m03.test.ts > 灰燼隕落 release, result & cost 2ms
+ ✓ tests/m03.test.ts > 雷霆鎖鏈 release, result & cost 3ms
+ ✓ tests/m03.test.ts > 冰晶長槍 release, result & cost 4ms
+ ✓ tests/m03.test.ts > 熔核噴發 release, result & cost 2ms
+ ✓ tests/m03.test.ts > 腐敗瘟疫 release, result & cost 4ms
+ ✓ tests/m03.test.ts > 血契汲取 release, result & cost 6ms
+ ✓ tests/m03.test.ts > 深淵烙印 release, result & cost 4ms
+ ✓ tests/m03.test.ts > 枯萎領域 release, result & cost 4ms
+ ✓ tests/m03.test.ts > 骸骨軍團 release, result & cost 6ms
+ ✓ tests/m03.test.ts > 深淵巨像 release, result & cost 7ms
+ ✓ tests/m03.test.ts > 幽炎法靈 release, result & cost 7ms
+ ✓ tests/m03.test.ts > 亡魂獵犬 release, result & cost 6ms
+ ✓ tests/m03.test.ts > 幽影步 release, result & cost 5ms
+ ✓ tests/m03.test.ts > 災厄符印 release, result & cost 10ms
+ ✓ tests/m03.test.ts > 逆刃壁壘 release, result & cost 11ms
+ ✓ tests/m03.test.ts > 終焉誓約 release, result & cost 5ms
+ ✓ tests/m03.test.ts > 48 reachable supports and legal complete paths; single target and mobile pack combat 112ms
+ ✓ tests/m03.test.ts > 多重投射 changes simulation 8ms
+ ✓ tests/m03.test.ts > 穿透 changes simulation 7ms
+ ✓ tests/m03.test.ts > 分裂 changes simulation 7ms
+ ✓ tests/m03.test.ts > 額外連鎖 changes simulation 10ms
+ ✓ tests/m03.test.ts > 擴大範圍 changes simulation 10ms
+ ✓ tests/m03.test.ts > 集中傷害 changes simulation 1ms
+ ✓ tests/m03.test.ts > 快速施放 changes simulation 1ms
+ ✓ tests/m03.test.ts > 持續時間 changes simulation 6ms
+ ✓ tests/m03.test.ts > 燃燒強化 changes simulation 3ms
+ ✓ tests/m03.test.ts > 冰霜破裂 changes simulation 11ms
+ ✓ tests/m03.test.ts > 生命汲取 changes simulation 8ms
+ ✓ tests/m03.test.ts > 召喚強化 changes simulation 2ms
+ ✓ tests/m03.test.ts > 迴返 changes simulation 2ms
+ ✓ tests/m03.test.ts > 追獵 changes simulation 3ms
+ ✓ tests/m03.test.ts > 加速 changes simulation 3ms
+ ✓ tests/m03.test.ts > 遠行 changes simulation 2ms
+ ✓ tests/m03.test.ts > 衝擊波 changes simulation 8ms
+ ✓ tests/m03.test.ts > 地面殘痕 changes simulation 3ms
+ ✓ tests/m03.test.ts > 重擊強化 changes simulation 4ms
+ ✓ tests/m03.test.ts > 暴擊增幅 changes simulation 1ms
+ ✓ tests/m03.test.ts > 破甲 changes simulation 1ms
+ ✓ tests/m03.test.ts > 終結 changes simulation 5ms
+ ✓ tests/m03.test.ts > 蓄力強化 changes simulation 1ms
+ ✓ tests/m03.test.ts > 連擊增幅 changes simulation 2ms
+ ✓ tests/m03.test.ts > 感電擴散 changes simulation 19ms
+ ✓ tests/m03.test.ts > 劇毒累積 changes simulation 3ms
+ ✓ tests/m03.test.ts > 流血深化 changes simulation 1ms
+ ✓ tests/m03.test.ts > 異常轉移 changes simulation 8ms
+ ✓ tests/m03.test.ts > 元素轉化 changes simulation 3ms
+ ✓ tests/m03.test.ts > 異常共振 changes simulation 4ms
+ ✓ tests/m03.test.ts > 暴擊觸發 changes simulation 7ms
+ ✓ tests/m03.test.ts > 擊殺觸發 changes simulation 16ms
+ ✓ tests/m03.test.ts > 格擋觸發 changes simulation 2ms
+ ✓ tests/m03.test.ts > 受擊觸發 changes simulation 5ms
+ ✓ tests/m03.test.ts > 延遲施放 changes simulation 2ms
+ ✓ tests/m03.test.ts > 條件重施 changes simulation 4ms
+ ✓ tests/m03.test.ts > 額外召喚 changes simulation 8ms
+ ✓ tests/m03.test.ts > 召喚狂化 changes simulation 3ms
+ ✓ tests/m03.test.ts > 召喚護衛 changes simulation 1ms
+ ✓ tests/m03.test.ts > 死亡爆發 changes simulation 8ms
+ ✓ tests/m03.test.ts > 協同攻擊 changes simulation 4ms
+ ✓ tests/m03.test.ts > 主僕共鳴 changes simulation 3ms
+ ✓ tests/m03.test.ts > 低耗施法 changes simulation 2ms
+ ✓ tests/m03.test.ts > 血魔法 changes simulation 3ms
+ ✓ tests/m03.test.ts > 護盾轉化 changes simulation 11ms
+ ✓ tests/m03.test.ts > 冷卻回收 changes simulation 1ms
+ ✓ tests/m03.test.ts > 擊殺恢復 changes simulation 1ms
+ ✓ tests/m03.test.ts > 防護增幅 changes simulation 1ms
+ ✓ tests/m03.test.ts > keeps crit child kills singular and prevents self-triggering 1ms
+ ✓ tests/m03.test.ts > boundaries for projectiles, returning forks and summons 51ms
+ ✓ tests/m03.test.ts > preserves three independent build snapshots and rejects tampered locked slots 3ms
+ ✓ tests/m03.test.ts > blood cannot kill or generate resources and manual detonation charges once 3ms
+ ✓ tests/relics.test.ts > 61 bases, 100 stats and 24 separate legendary engravings 12ms
+ ✓ tests/relics.test.ts > 裂城者 changes a real encounter with identical stat rolls 25ms
+ ✓ tests/relics.test.ts > 地脈戰甲 changes a real encounter with identical stat rolls 11ms
+ ✓ tests/relics.test.ts > 飲夜雙刃 changes a real encounter with identical stat rolls 22ms
+ ✓ tests/relics.test.ts > 疾影護手 changes a real encounter with identical stat rolls 32ms
+ ✓ tests/relics.test.ts > 星墜長弓 changes a real encounter with identical stat rolls 9ms
+ ✓ tests/relics.test.ts > 回響指環 changes a real encounter with identical stat rolls 7ms
+ ✓ tests/relics.test.ts > 雷獄法杖 changes a real encounter with identical stat rolls 14ms
+ ✓ tests/relics.test.ts > 風暴之眼 changes a real encounter with identical stat rolls 5ms
+ ✓ tests/relics.test.ts > 霜墓權杖 changes a real encounter with identical stat rolls 16ms
+ ✓ tests/relics.test.ts > 寒寂王冠 changes a real encounter with identical stat rolls 11ms
+ ✓ tests/relics.test.ts > 焚界之杖 changes a real encounter with identical stat rolls 9ms
+ ✓ tests/relics.test.ts > 灰燼聖衣 changes a real encounter with identical stat rolls 14ms
+ ✓ tests/relics.test.ts > 腐王匕首 changes a real encounter with identical stat rolls 19ms
+ ✓ tests/relics.test.ts > 瘟疫之心 changes a real encounter with identical stat rolls 15ms
+ ✓ tests/relics.test.ts > 血誓之刃 changes a real encounter with identical stat rolls 6ms
+ ✓ tests/relics.test.ts > 赤脈項鍊 changes a real encounter with identical stat rolls 12ms
+ ✓ tests/relics.test.ts > 亡者號令 changes a real encounter with identical stat rolls 40ms
+ ✓ tests/relics.test.ts > 骸骨之契 changes a real encounter with identical stat rolls 6ms
+ ✓ tests/relics.test.ts > 巨靈核心 changes a real encounter with identical stat rolls 16ms
+ ✓ tests/relics.test.ts > 守墓者之印 changes a real encounter with identical stat rolls 10ms
+ ✓ tests/relics.test.ts > 深淵刻印 changes a real encounter with identical stat rolls 15ms
+ ✓ tests/relics.test.ts > 災厄法器 changes a real encounter with identical stat rolls 8ms
+ ✓ tests/relics.test.ts > 不屈壁壘 changes a real encounter with identical stat rolls 7ms
+ ✓ tests/relics.test.ts > 逆刃王冠 changes a real encounter with identical stat rolls 7ms
+ ✓ tests/relics.test.ts > each pair can be worn simultaneously and reloaded 21ms
+ ✓ tests/ledger.test.ts > replays each checkpoint without duplication after an old save is migrated 22ms
+ ✓ tests/ledger.test.ts > bounds the return at every salvage point across all 61 bases 174ms
+ ✓ tests/ledger.test.ts > cannot dismantle locked items by mixing them with ordinary ones 8ms
+ ✓ tests/art.test.ts > binds all five suits and weapons to the same hand and action names 45ms
+ ✓ tests/art.test.ts > exports readable UV and baked light channels on all new stone modules 6ms
+ ✓ tests/art.test.ts > uses distinct dies and local gradient references for skills and loot 6ms
+ ✓ tests/forge.test.ts > sword, chest, legendary and all forge operations survive reload 14ms
+ ✓ tests/forge.test.ts > migrates old four-slot saves and preserves every original roll 5ms
+ ✓ tests/forge.test.ts > dual wield, two-handed displacement and full pack are atomic 16ms
+ ✓ tests/forge.test.ts > protects locked gear, unchanged quotes, cancellation, duplicates and exhausted ember 7ms
+ ✓ tests/forge.test.ts > T1 is drop-only and invalid random stats are rejected 1ms
+ ✓ tests/forge.test.ts > filters never delete ground items, protect legendary items and restore after load 2ms
+ ✓ tests/forge.test.ts > weapon techniques require the matching family and leave core casts accessible 5ms
+ ✓ tests/stars.test.ts > 鐵誓 • 配置、讀回、重擊破甲、護盾與餘震 15ms
+ ✓ tests/stars.test.ts > 六域雙向連線，逐點由起點可達 433ms
+ ✓ tests/stars.test.ts > 跨區橋接、孤島、等級、重複、點數上限與版本 12ms
+ ✓ tests/stars.test.ts > M04 補點冪等，五組規劃獨立，存檔失敗回滾，轉職退款 30ms
+ ✓ tests/stars.test.ts > '裂山戰將' 核心機制與專精事件 9ms
+ ✓ tests/stars.test.ts > '夜刃行者' 核心機制與專精事件 6ms
+ ✓ tests/stars.test.ts > '星痕獵手' 核心機制與專精事件 8ms
+ ✓ tests/stars.test.ts > '災印編織者' 核心機制與專精事件 7ms
+ ✓ tests/stars.test.ts > '雷獄使徒' 核心機制與專精事件 12ms
+ ✓ tests/stars.test.ts > '霜墓祭司' 核心機制與專精事件 3ms
+ ✓ tests/stars.test.ts > '焚界術士' 核心機制與專精事件 9ms
+ ✓ tests/stars.test.ts > '腐魂疫師' 核心機制與專精事件 7ms
+LOAD barrage 5926 1 25 0
+ ✓ tests/stars.test.ts > '幽冥領主' 核心機制與專精事件 9ms
+ ✓ tests/stars.test.ts > '巨靈契師' 核心機制與專精事件 4ms
+ ✓ tests/stars.test.ts > '血誓騎士' 核心機制與專精事件 4ms
+ ✓ tests/stars.test.ts > '鐵壁裁決者' 核心機制與專精事件 6ms
+ ✓ tests/stars.test.ts > 百怪 60s 星脈 barrage 1376ms
+LOAD summon 1660 1 0 8
+ ✓ tests/stars.test.ts > 百怪 60s 星脈 summon 772ms
+LOAD cascade 5194 1 0 0
+ ✓ tests/stars.test.ts > 百怪 60s 星脈 cascade 1015ms
+ ✓ tests/stars.test.ts > 12 專精與 6 混合 × 三階段 × 首領及九敵，無傳奇 254ms
+ ✓ tests/stars.test.ts > 唯一巨靈不可與軍團核心、幽冥領主併用 1ms
+ ✓ tests/stars.test.ts > 等級升階只解鎖一次，鐵砂不足不重置，Lv16 仍可繼續升級 1ms
+ ✓ tests/stars.test.ts > M04 裂城者＋M03 蓄力與星脈獨立結算，換裝不重複累加 3ms
+ ✓ tests/stars.test.ts > 階段門檻、轉傷、轉職及舊召喚失效 7ms
+ ✓ tests/stars.test.ts > '裂山戰將' 三階能力獨立生效與門檻 1ms
+ ✓ tests/stars.test.ts > '夜刃行者' 三階能力獨立生效與門檻 0ms
+ ✓ tests/stars.test.ts > '星痕獵手' 三階能力獨立生效與門檻 1ms
+ ✓ tests/stars.test.ts > '災印編織者' 三階能力獨立生效與門檻 0ms
+ ✓ tests/stars.test.ts > '雷獄使徒' 三階能力獨立生效與門檻 0ms
+ ✓ tests/stars.test.ts > '霜墓祭司' 三階能力獨立生效與門檻 0ms
+ ✓ tests/stars.test.ts > '焚界術士' 三階能力獨立生效與門檻 0ms
+ ✓ tests/stars.test.ts > '腐魂疫師' 三階能力獨立生效與門檻 0ms
+ ✓ tests/stars.test.ts > '幽冥領主' 三階能力獨立生效與門檻 0ms
+ ✓ tests/stars.test.ts > '巨靈契師' 三階能力獨立生效與門檻 8ms
+ ✓ tests/stars.test.ts > '血誓騎士' 三階能力獨立生效與門檻 0ms
+ ✓ tests/stars.test.ts > '鐵壁裁決者' 三階能力獨立生效與門檻 1ms
+ Test Files  12 passed (12)
+      Tests  211 passed (211)

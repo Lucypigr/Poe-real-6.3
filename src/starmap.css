@@ -1,0 +1,206 @@
+dialog:has(#sky) {
+  width: min(1220px, calc(100vw - 2 * var(--edge)));
+  height: 94dvh;
+  max-height: 96dvh;
+  padding: 10px 14px;
+  overflow: hidden;
+  background: linear-gradient(113deg, #151b26, #090e18 55%, #211c22);
+}
+dialog:has(#sky) h2 {
+  font: bold 18px/32px serif;
+  letter-spacing: 5px;
+  margin: 0 0 7px;
+  color: #efd091;
+}
+dialog:has(#sky) .close {
+  padding: 4px 13px;
+}
+#sky {
+  height: calc(100% - 40px);
+  display: grid;
+  grid-template-columns: 1fr clamp(240px, 31vw, 360px);
+  gap: 10px;
+  font-size: 14px;
+}
+#orbits {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #786042;
+  background:
+    radial-gradient(ellipse at center, #242537, transparent 70%),
+    radial-gradient(#e8cf8e57 0.6px, transparent 1px) 2px 4px / 53px 59px,
+    #060a12;
+}
+#atlas {
+  display: block;
+  margin-top: 44px;
+  width: 100%;
+  height: calc(100% - 84px);
+  stroke: none;
+  touch-action: none;
+  cursor: grab;
+}
+#atlas [data-id] {
+  cursor: pointer;
+}
+#sky button,
+#sky select,
+#sky input {
+  border: 1px solid #796247;
+  padding: 6px 8px;
+  min-height: 32px;
+  margin: 2px;
+  background: linear-gradient(#292932, #14151f);
+  font: 14px serif;
+  color: #ead7b4;
+  touch-action: manipulation;
+}
+#sky
+  :is(
+    button:hover,
+    button[aria-pressed="true"],
+    [data-do="yes"],
+    [data-do="apply"]:enabled
+  ) {
+  color: #ffe8b8;
+  border-color: #eac284;
+  background: linear-gradient(#674630, #32231a);
+}
+#sky button:disabled {
+  opacity: 0.55;
+}
+#sky input {
+  width: 145px;
+  min-width: 50px;
+  font-size: 16px;
+}
+#sky .atlasTools {
+  display: flex;
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  right: 3px;
+  white-space: nowrap;
+}
+#sky select {
+  max-width: 100%;
+  background-color: #191a21;
+}
+#sky .atlasZoom {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  text-shadow: 0 2px 4px black;
+}
+#sky .atlasZoom button {
+  width: 36px;
+}
+#inspector {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  line-height: 1.65;
+}
+#inspector article {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 8px 4px;
+}
+#inspector header {
+  display: flex;
+}
+#inspector header button {
+  flex: 1;
+}
+#inspector footer {
+  border-top: 1px solid #82613b;
+  padding-top: 4px;
+  color: #efd097;
+}
+#inspector p,
+#inspector h3 {
+  margin: 5px 0;
+}
+#inspector small {
+  color: #c7ae89;
+}
+#inspector section {
+  border-top: 1px solid #827158;
+  margin-top: 12px;
+}
+@media (max-height: 500px) {
+  #sky {
+    height: 100%;
+    gap: 5px;
+  }
+  dialog:has(#sky) h2 {
+    display: none;
+  }
+  dialog:has(#sky) .close {
+    position: absolute;
+    right: 12px;
+  }
+  #inspector header {
+    margin-right: 44px;
+  }
+  #sky input {
+    width: 116px;
+  }
+  #sky .atlasTools select {
+    max-width: 108px;
+  }
+  #sky button {
+    padding: 4px 6px;
+  }
+}
+#atlas g[data-id]:hover {
+  filter: brightness(1.6);
+}
+#atlas g[data-id] path,
+#atlas g[data-id] circle {
+  pointer-events: all;
+}
+#atlas text {
+  font-family: serif;
+}
+#sky input {
+  user-select: text;
+  -webkit-user-select: text;
+}
+#inspector h3 {
+  color: #efcb8c;
+}
+#sky button[data-do="yes"] {
+  min-width: 90px;
+}
+#sky [data-do="apply"] {
+  min-width: 120px;
+}
+@media (min-width: 740px) {
+  #atlas {
+    margin: 0;
+    height: 100%;
+  }
+  #sky .atlasTools {
+    flex-direction: column;
+    align-items: flex-start;
+    right: auto;
+  }
+  #sky .atlasTools input,
+  #sky .atlasTools select {
+    width: 104px;
+    font-size: 13px;
+  }
+  #sky .atlasZoom {
+    display: grid;
+    gap: 3px;
+  }
+  #sky .atlasZoom span {
+    font-size: 13px;
+  }
+  #sky .atlasTools input {
+    font-size: 16px;
+  }
+}

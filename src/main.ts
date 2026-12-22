@@ -1,3 +1,4 @@
+import { starmap } from "./starmap";
 import { workshop } from "./workshop";
 import { label, visible } from "./arsenal";
 import { EngineInstrumentation } from "@babylonjs/core";
@@ -299,13 +300,8 @@ function book(slot = 1, id = g.data.bar[slot], focus = 0) {
       notes[id] +
       "　基礎威力 " +
       skills[id][5] +
-      "　單次威力 " +
-      Math.round(
-        (skills[id][5] + g.stats[0] * (rs.includes(41) ? 2 : 1) + level * 2) *
-          (id < 6 ? 1 + g.stats[10 + id] / 50 : 1) *
-          spec.power,
-      ) *
-        (id === 35 ? 0 : 1) +
+      "　命中前威力 " +
+      Math.round(g.potency(spec) * spec.power) * (id === 35 ? 0 : 1) +
       "<br>生命 " +
       Number(spec.blood.toFixed(2)) +
       "　靈力 " +
@@ -425,6 +421,7 @@ function book(slot = 1, id = g.data.bar[slot], focus = 0) {
       }),
   );
 }
+el("#stars").onclick = () => starmap(g, panel, dialog, () => writable);
 el("#book").onclick = () => book();
 
 function bag() {
@@ -462,7 +459,9 @@ function cast(i: number, a?: number, range = 5) {
   }
   if (!g.cast(id, a, range)) {
     const c = g.spec(id);
-    if (g.hp <= c.blood) say("生命不足");
+    if (g.cores.has(9) && [11, 28, 30, 31].includes(id))
+      say("唯一巨靈只允許召喚巨像");
+    else if (g.hp <= c.blood) say("生命不足");
     else if (g.mp < c.price) say("靈力不足");
   }
 }
@@ -504,6 +503,7 @@ function input() {
       e.preventDefault();
       cast(i);
     }
+    if (e.code === "KeyT") el("#stars").click();
     if (e.code === "KeyK") book();
     if (e.code === "KeyE") pickup();
     if (e.code === "KeyB") bag();
@@ -862,6 +862,9 @@ w.engine.runRenderLoop(() => {
       say(
         "Lv. " +
           g.data.level +
+          (g.data.level <= 16
+            ? "　星脈 +" + (g.data.level === 16 ? 2 : 4)
+            : "") +
           (g.data.level === 6
             ? "　第三槽解鎖"
             : g.data.level <= 7
