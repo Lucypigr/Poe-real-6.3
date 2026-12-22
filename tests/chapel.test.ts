@@ -75,3 +75,10 @@ it("runs 600 simulated seconds of mixed summons, projectiles, kills and drops wi
   expect(Math.min(summons, loot, shots)).toBeGreaterThan(0);
   expect(driver.skill).toBeGreaterThan(100);
 }, 120000);
+import { lightingBudget } from "../src/budget";
+it("retains full dungeon lighting, limits dense caster passes and preserves ultra AO", () => {
+  expect(lightingBudget(2, 20).ssao).toBe(true);
+  expect(lightingBudget(2, 50)).toMatchObject({ ssao: false, casters: 14 });
+  expect(lightingBudget(1, 100).casters).toBe(8);
+  expect(lightingBudget(3, 100).ssao).toBe(true);
+});

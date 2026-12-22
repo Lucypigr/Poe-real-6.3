@@ -1,0 +1,12 @@
+
+> rift-oath@0.3.1 test
+> vitest run --maxWorkers=1
+
+
+ RUN  v4.1.12 /workspace/game
+
+
+ Test Files  7 passed (7)
+      Tests  136 passed (136)
+   Start at  13:40:52
+   Duration  22.46s (transform 2.33s, setup 0ms, import 5.91s, tests 13.74s, environment 10ms)

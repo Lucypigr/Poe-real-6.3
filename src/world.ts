@@ -1,3 +1,4 @@
+import { lightingBudget } from "./budget";
 import { engraver, imprint } from "./engraving";
 import { hues } from "./runes";
 import * as B from "@babylonjs/core";
@@ -24,7 +25,9 @@ export async function world(
   canvas: HTMLCanvasElement,
   mode: string,
   q: number,
+  population = 0,
 ) {
+  const lighting = lightingBudget(q, population);
   let engine: B.Engine | B.WebGPUEngine;
   try {
     if (mode === "gl" || !(await B.WebGPUEngine.IsSupportedAsync))
@@ -71,7 +74,7 @@ export async function world(
     shadows.setDarkness(0.18);
   }
   if (
-    q >= 2 &&
+    lighting.ssao &&
     engine.getCaps().drawBuffersExtension &&
     B.SSAO2RenderingPipeline.IsSupported
   ) {
@@ -475,13 +478,13 @@ export async function world(
       .sort((a, b) => a.name.localeCompare(b.name));
     for (const part of ranks) part.setEnabled(part.name === "Rank0");
     let caster: B.AbstractMesh | undefined;
-    function tier(distance: number) {
+    function tier(distance: number, cast = true) {
       if (!ranks.length) return;
-      const lod = distance < (q >= 2 ? 5 : 3.7) ? 0 : distance < 8 ? 1 : 2;
+      const lod = distance < lighting.near ? 0 : distance < 8 ? 1 : 2;
       const chosen = ranks[lod];
       for (const m of ranks)
         if (m.isEnabled(false) !== (m === chosen)) m.setEnabled(m === chosen);
-      const next = distance < [0, 4, 7, 10][q] ? chosen : undefined;
+      const next = cast && distance < [0, 4, 7, 10][q] ? chosen : undefined;
       if (caster !== next) {
         if (caster) shadows?.removeShadowCaster(caster);
         if (next) shadows?.addShadowCaster(next);
@@ -1548,6 +1551,8 @@ export async function world(
   }
   let focus = point(0, -3),
     time = 0;
+  const order: Enemy[] = [];
+  const projected = new Set<Enemy>();
   let yaw = 0;
   function draw(g: Game, dt: number, move: number) {
     time += dt;
@@ -1633,6 +1638,16 @@ export async function world(
       contacts.thinInstanceSetBuffer("matrix", matrices, 16, false);
     }
     let contactCount = 0;
+    const crowded = g.mobs.length > lighting.casters;
+    if (crowded) {
+      order.length = 0;
+      projected.clear();
+      for (const enemy of g.mobs) if (enemy.kind !== 3) order.push(enemy);
+      const squared = (m: P) => (m.x - p.x) ** 2 + (m.z - p.z) ** 2;
+      order.sort((a, b) => squared(a) - squared(b));
+      for (let i = 0; i < Math.min(order.length, lighting.casters); i++)
+        projected.add(order[i]);
+    }
     const alive = new Set(g.mobs);
     for (const [m, b] of actors)
       if (!alive.has(m)) {
@@ -1655,7 +1670,7 @@ export async function world(
       const distance = dist(m, p),
         visible = distance < 14;
       if (visible) for (const part of b.details) part.setEnabled(distance < 9);
-      b.tier(distance);
+      b.tier(distance, !crowded || projected.has(m));
       b.edge.material = m.elite >= 0 ? edgeMats[m.elite] : warnEdge;
       b.root.setEnabled(visible);
       b.shadow.setEnabled(false);

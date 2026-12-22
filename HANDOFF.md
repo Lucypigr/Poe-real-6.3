@@ -76,3 +76,7 @@ M03 程式 5f779e5，文件與復原分支 restore-m03 皆指向 8ab70497f9386a6
 環境與英雄在 src/world.ts，投影殘紋在 src/engraving.ts，音訊與介面在 src/audio.ts、style.css、heraldry.ts。重建見 ASSET_CREDITS.md。驗證用 npm test -- --maxWorkers=1、npm run build、BASE 指向 dist 根路徑的 scripts/play.mjs、touch.mjs、inventory.mjs、fitting.mjs、resonance.mjs、gallery.mjs、folio.mjs、mobile.mjs。135 項在隔離繪圖負載後通過。WebGPU 第一版有 shader uniform 緩衝區大小錯誤，已逐行拆分宣告，第一輪報告作廢。不要用手動停止 WebGPU 引擎後未提交的畫布判讀畫面。
 
 iPhone 與硬體 GPU 尚未驗收。SwiftShader 自動化只驗相容性與場景，混戰 605.62 秒只繪製 102 幀，另有並行錄影負載。正式提交、部署及視覺缺口待驗收紀錄回填。範圍止於 M03.1。
+
+### M03.1 · 大型遭遇修正
+
+118b715 首版 [Actions 51070434399](https://github.com/Lucypigr/Poe-real-6.3/actions/runs/51070434399) 完成正式部署。SwiftShader 本機邊錄影邊測時通關重載後死亡等待逾 90 秒，Actions 獨立 runner 以相同案例完成勝利、重載與死亡重試。修正大型遭遇繪製成本，規則見 DESIGN.md。變更點限於初始人口超過 32 的渲染預算，接續請比對 docs/m031/perf.md。原版及修正版報告均保留。

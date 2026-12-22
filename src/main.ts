@@ -668,7 +668,7 @@ function settings() {
   };
   el("#resume").onclick = () => panel.close();
 }
-const w = await world(canvas, mode, q).catch((e) => {
+const w = await world(canvas, mode, q, g.mobs.length).catch((e) => {
   el("#loading span").textContent = "渲染初始化失敗 · " + e.message;
   const b = document.createElement("button");
   b.textContent = "使用 WebGL 2 重新載入";
