@@ -96,3 +96,7 @@ iPhone 與硬體 GPU 尚未驗收。SwiftShader 自動化只驗相容性與場�
 Lucypigr/Poe-real-6.3 main，舊程式基準 327fe57。B 開啟行囊，進幽燼熔爐或獵冊，?elite 可進菁英路線，?perf=1 保留測試工具。src/arsenal.ts 是物品規則與遷移入口，src/game.ts 負責事件與技能特化，src/workshop.ts 處理行囊交易，src/main.ts 檢查原存檔，src/world.ts 掛載裝備與共用掉落批次。沿用 rift-oath.m01。保留舊 ID 與原始值，請勿用舊版程式覆蓋已含新物件的存檔。回復舊程式做比較時用獨立瀏覽器環境。
 
 [測試、證據及限制](docs/m04/QA.md) · [資料表](docs/m04/CATALOG.md)。持續追蹤實機觸控、密集掉落、各握姿與長期流派平衡，保持 M03.1 清晰度。Notion 專案頁未定位，勿寫入其他專案或共用技術庫。
+
+### 2026-12-23 台灣｜正式站核對
+
+M04 [fee0c15](https://github.com/Lucypigr/Poe-real-6.3/commit/fee0c15f56c99170d4eec00e42537a2279fa59d3) 已由 [Actions 51102175291](https://github.com/Lucypigr/Poe-real-6.3/actions/runs/51102175291) 發布至 [GitHub Pages](https://lucypigr.github.io/Poe-real-6.3/?v=fee0c15)。遠端 172/172 通過，六招通關、重載、重挑、搖桿同時瞄準與取消、32 件滑動換裝、掛件和物件池檢查成功。revision.txt 對應完整 SHA。入口、兩份 JS、CSS、chapel.env、nave.webp、Votary.glb 逐位元組與本機 dist 一致。後續證據提交只改文件，不重新發布。Actions 提示既有 Node 20 actions 由 Node 24 代跑，後續維護時留意。

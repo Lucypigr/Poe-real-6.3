@@ -108,3 +108,7 @@ M03 觸控回歸發現替換已填符文後選取跳到下一槽，導致立即�
 ## 2026-12-22（台灣）｜M04 0.4.0
 
 整合九部位、61 基底、100 隨機詞綴、24 傳奇、8 材料、幽燼熔爐八道工序、個人倉庫與十二流派篩選。保留 36 招、48 符文與舊裝資料。修正雷鏈套裝手位衝突、地上提示互疊與過期存檔交易。新增武器、護甲、徽記、傳奇光柱與提示音。種子 404 十萬件合法性檢查，八名自動角色 24 趟，雙後端模擬驗收。詳細證據與發布記錄見 [M04](m04/QA.md)。
+
+### 2026-12-23 台灣｜正式站核對
+
+M04 [fee0c15](https://github.com/Lucypigr/Poe-real-6.3/commit/fee0c15f56c99170d4eec00e42537a2279fa59d3) 已由 [Actions 51102175291](https://github.com/Lucypigr/Poe-real-6.3/actions/runs/51102175291) 發布至 [GitHub Pages](https://lucypigr.github.io/Poe-real-6.3/?v=fee0c15)。遠端 172/172 通過，六招通關、重載、重挑、搖桿同時瞄準與取消、32 件滑動換裝、掛件和物件池檢查成功。revision.txt 對應完整 SHA。入口、兩份 JS、CSS、chapel.env、nave.webp、Votary.glb 逐位元組與本機 dist 一致。後續證據提交只改文件，不重新發布。Actions 提示既有 Node 20 actions 由 Node 24 代跑，後續維護時留意。
