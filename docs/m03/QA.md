@@ -15,3 +15,4 @@
 - [測試摘要](tests.log) 和 [十二套觸控試玩](paths.log)。記錄每組的技能 ID、三枚符文 ID、雙方事件總數、剩餘敵人數及玩家是否存活。[裝配畫面](paths.jpg) 來自 Chromium 844×390。
 - tests/crowd.test.ts 分別以投射、召喚、持續加連鎖在 100 怪下跑 3600 步。逐步檢查存活數及有限值，逐組核對每項輪替技能有命中、投射與召喚上限、最大深度與存檔可讀。瀏覽器渲染測試另列。
 - [Chromium 多指](touch.log) 驗證移動中瞄準、取消、背包及恢復。[32 件背包](inventory.log) 以觸控捲動兩個區域，換上末件、關閉，確認頁面座標及縮放。
+- 首版 c4e4248 的 [Actions 51047796803](https://github.com/Lucypigr/Poe-real-6.3/actions/runs/51047796803) 在第一槽替換後等待拔除第一槽超時，部署跳過。修正 src/main.ts 僅填空時前進。重新建置後 [WebGPU 模擬](sockets.log) 的 scripts/sockets.mjs 分別以 Lv.5 和 Lv.7 驗證兩槽、三槽的填入、替換與連續拔除。保留原 scripts/resonance.mjs 的檢查。

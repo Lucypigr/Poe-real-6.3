@@ -381,7 +381,13 @@ function book(slot = 1, id = g.data.bar[slot], focus = 0) {
           const next = rs.slice();
           next.splice(focus, 1, +x.rune);
           g.bind(id, next);
-          return redraw(id, Math.min(capacity(level) - 1, focus + 1));
+          // Keep replacements selected so removal still targets the edited rune.
+          return redraw(
+            id,
+            focus < rs.length
+              ? focus
+              : Math.min(capacity(level) - 1, next.length),
+          );
         }
         if (x.path != null) {
           const [, k, ...all] = paths[+x.path];
