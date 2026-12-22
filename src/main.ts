@@ -1,3 +1,4 @@
+import { paths, learn, schools, families, capacity } from "./grimoire";
 import { runes, elites, hues, builds, notes, fits, unlock } from "./runes";
 import { icon } from "./heraldry";
 import "./style.css";
@@ -136,6 +137,13 @@ const tint = [
   "#ff7840",
   "#86eaff",
   "#5fffd7",
+  ...Array.from(
+    { length: 24 },
+    (_, i) =>
+      ["#f99b6e", "#d7bdff", "#ffc75a", "#95db82", "#7cebd6", "#eecc89"][
+        Math.floor(i / 4)
+      ],
+  ),
 ];
 function refresh() {
   buttons.forEach((b, i) => {
@@ -174,17 +182,28 @@ function book(slot = 1, id = g.data.bar[slot], focus = 0) {
   const strip = bar
     .map((k, i) => button("slot", i, keys[i] + " " + skills[k][0], i === slot))
     .join("");
+  const heading = (name: string) =>
+    '<strong class="category">' + name + "</strong>";
   const list = skills
-    .map(([n], k) =>
-      button(
-        "spell",
-        k,
-        tile(k) + n + (bar.includes(k) ? " · " + keys[bar.indexOf(k)] : ""),
-        k === id,
-      ),
+    .map(
+      ([n], k) =>
+        (k === 0
+          ? heading("初始誓印")
+          : k >= 12 && k % 4 === 0
+            ? heading(schools[(k - 12) / 4])
+            : "") +
+        button(
+          "spell",
+          k,
+          tile(k) +
+            n +
+            (level < learn(k) ? " Lv." + learn(k) : "") +
+            (bar.includes(k) ? " · " + keys[bar.indexOf(k)] : ""),
+          k === id,
+        ),
     )
     .join("");
-  const socketsUI = [0, 1]
+  const socketsUI = Array.from({ length: capacity(level) }, (_, i) => i)
     .map((i) =>
       button(
         "socket",
@@ -200,13 +219,14 @@ function book(slot = 1, id = g.data.bar[slot], focus = 0) {
         ? button(
             "rune",
             r,
-            n +
+            (r >= 12 ? "〔" + families[Math.floor((r - 12) / 6)] + "〕" : "") +
+              n +
               (unlock(r) > level ? " · Lv." + unlock(r) : "") +
               "<small>" +
               d +
               "</small>",
             rs.includes(r),
-            unlock(r) > level || rs.includes(r),
+            level < learn(id) || unlock(r) > level || rs.includes(r),
           )
         : "",
     )
@@ -214,6 +234,33 @@ function book(slot = 1, id = g.data.bar[slot], focus = 0) {
   const presets = builds
     .map(([n, k, r, t], j) =>
       button("build", j, n, k === id && rs.includes(r) && rs.includes(t)),
+    )
+    .join("");
+  const profiles = g.data.profiles
+    .map(
+      (v, i) =>
+        button("record", i, "記錄 " + (i + 1)) +
+        button(
+          "recall",
+          i,
+          v ? "讀取 · " + skills[v.bar[1]][0] : "未記錄",
+          false,
+          !v,
+        ),
+    )
+    .join(" ");
+  const guides = paths
+    .map(([name, k, ...rs], i) =>
+      button(
+        "path",
+        i,
+        name +
+          " · " +
+          skills[k][0] +
+          (level < learn(k) ? " Lv." + learn(k) : ""),
+        k === id && rs.every((r) => sockets[k].includes(r)),
+        level < learn(k),
+      ),
     )
     .join("");
   dialog(
@@ -229,15 +276,28 @@ function book(slot = 1, id = g.data.bar[slot], focus = 0) {
       button(
         "equip",
         id,
-        bar[slot] === id ? "已裝備" : "裝至 " + keys[slot],
+        level < learn(id)
+          ? "Lv." + learn(id) + " 解鎖"
+          : bar[slot] === id
+            ? "已裝備"
+            : "裝至 " + keys[slot],
         false,
-        bar[slot] === id,
+        level < learn(id) || bar[slot] === id,
       ) +
       "</header><p>" +
       notes[id] +
       "　基礎威力 " +
       skills[id][5] +
-      "<br>靈力 " +
+      "　單次威力 " +
+      Math.round(
+        (skills[id][5] + g.stats[0] * (rs.includes(41) ? 2 : 1) + level * 2) *
+          (id < 6 ? 1 + g.stats[10 + id] / 50 : 1) *
+          spec.power,
+      ) *
+        (id === 35 ? 0 : 1) +
+      "<br>生命 " +
+      Number(spec.blood.toFixed(2)) +
+      "　靈力 " +
       Number(spec.price.toFixed(2)) +
       "　冷卻 " +
       Number(spec.cool.toFixed(2)) +
@@ -252,12 +312,16 @@ function book(slot = 1, id = g.data.bar[slot], focus = 0) {
       "</p>" +
       socketsUI +
       button("remove", focus, "拔除", false, rs[focus] === undefined) +
-      '<p>選槽後點相容符文替換，每枚 +2 靈力。升級解鎖。</p><div class="choices">' +
+      '<p>Lv.6 開第三槽。只列相容符文，每枚基礎消耗 +2。更換自動保存。</p><div class="choices">' +
       choices +
       "</div></div></div><p>推薦構築 · 套用至 " +
       keys[slot] +
       " 與已解鎖符文</p>" +
       presets +
+      heading("十二流派 · 依序裝入已解鎖符文") +
+      guides +
+      heading("保存整組快捷欄與符文 · 記錄會覆寫該組") +
+      profiles +
       '<hr><a href="' +
       "?q=" +
       q +
@@ -275,19 +339,37 @@ function book(slot = 1, id = g.data.bar[slot], focus = 0) {
   );
   const redraw = (k = id, f = focus) => {
     const top = panel.scrollTop;
+    const scrolls = Array.from(
+      panel.querySelectorAll(".spells,.choices"),
+      (e) => e.scrollTop,
+    );
     refresh();
     book(slot, k, f);
     panel.scrollTop = top;
+    panel
+      .querySelectorAll(".spells,.choices")
+      .forEach((e, i) => (e.scrollTop = scrolls[i]));
   };
   panel.querySelectorAll<HTMLButtonElement>(".codex button").forEach(
     (b) =>
       (b.onclick = () => {
         const x = b.dataset;
+        if (x.record != null || x.recall != null) {
+          g.profile(Number(x.record ?? x.recall), x.recall != null);
+          refresh();
+          book(slot);
+          panel.scrollTop = 0;
+          return;
+        }
         if (x.slot != null) {
           book(+x.slot);
           return;
         }
-        if (x.spell != null) return redraw(+x.spell, 0);
+        if (x.spell != null) {
+          book(slot, +x.spell, 0);
+          panel.scrollTop = 0;
+          return;
+        }
         if (x.socket != null) return redraw(id, +x.socket);
         if (x.equip != null) g.slot(slot, id);
         if (x.remove != null)
@@ -299,7 +381,19 @@ function book(slot = 1, id = g.data.bar[slot], focus = 0) {
           const next = rs.slice();
           next.splice(focus, 1, +x.rune);
           g.bind(id, next);
-          return redraw(id, next.length === 1 ? 1 : focus);
+          return redraw(id, Math.min(capacity(level) - 1, focus + 1));
+        }
+        if (x.path != null) {
+          const [, k, ...all] = paths[+x.path];
+          if (g.slot(slot, k))
+            g.bind(
+              k,
+              all.filter((r) => unlock(r) <= level).slice(0, capacity(level)),
+            );
+          refresh();
+          book(slot, k, 0);
+          panel.scrollTop = 0;
+          return;
         }
         if (x.build != null) {
           const [, k, r, t] = builds[+x.build];
@@ -408,7 +502,7 @@ el("#bag").onclick = bag;
 function cast(i: number, a?: number, range = 5) {
   if (panel.open || !g.hp) return;
   const id = g.data.bar[i];
-  if (id === 5 && a === undefined && (moving.x || moving.z))
+  if ((id === 5 || id === 32) && a === undefined && (moving.x || moving.z))
     a = angle(point(), moving);
   if (g.action >= 0) {
     queued = i;
@@ -417,7 +511,11 @@ function cast(i: number, a?: number, range = 5) {
     expires = performance.now() + 650;
     return;
   }
-  if (!g.cast(id, a, range) && g.mp < g.spec(id).price) say("靈力不足");
+  if (!g.cast(id, a, range)) {
+    const c = g.spec(id);
+    if (g.hp <= c.blood) say("生命不足");
+    else if (g.mp < c.price) say("靈力不足");
+  }
 }
 function input() {
   // Safari can ignore the viewport zoom limit. Gameplay uses Pointer Events,
@@ -604,7 +702,8 @@ function ui() {
   const hp = Math.ceil(g.hp),
     mp = Math.floor(g.mp);
   el("#level").textContent = String(g.data.level);
-  el(".hp span").textContent = hp + " / " + g.max;
+  el(".hp span").textContent =
+    hp + " / " + g.max + (g.shield >= 1 ? " ◈" + Math.floor(g.shield) : "");
   el(".mp span").textContent = mp + " / " + g.mana;
   for (const [name, f] of [
     [".hp", g.hp / g.max],
@@ -644,7 +743,11 @@ function ui() {
   buttons.forEach(
     (b, i) =>
       (b.lastElementChild!.textContent =
-        g.cd[g.data.bar[i]] > 0.05 ? g.cd[g.data.bar[i]].toFixed(1) : ""),
+        g.mine && g.data.bar[i] === 33
+          ? "爆"
+          : g.cd[g.data.bar[i]] > 0.05
+            ? g.cd[g.data.bar[i]].toFixed(1)
+            : ""),
   );
   const objects = new Set<object>([...g.mobs, ...g.loot]);
   for (const [key, node] of labels)
@@ -761,7 +864,11 @@ w.engine.runRenderLoop(() => {
       say(
         "Lv. " +
           g.data.level +
-          (g.data.level <= 5 ? "　解鎖符文 · 點選「符」" : "　誓印提升"),
+          (g.data.level === 6
+            ? "　第三槽解鎖"
+            : g.data.level <= 7
+              ? "　解鎖誓印 · 點選「符」"
+              : "　誓印提升"),
       );
     if (f.value) {
       const n = document.createElement("strong");

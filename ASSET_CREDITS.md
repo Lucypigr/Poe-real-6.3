@@ -50,3 +50,9 @@
 |Rift|召喚者的骨扇、祭珠、祭袍|
 
 從專案根目錄執行 `blender -b -t 2 -P scripts/crest.py`，再用具 NumPy、SciPy 的 Python 執行 `python scripts/forge.py`。盾面三角化結果保留於 scripts/crest.json。每級重建環形截面密度，合併時保留披風雙骨權重。沿用既有 inferno.webp 火焰序列、mist.webp 霧、PBR 與 Babylon shader，結合 src/world.ts 的地裂、矛尾、箭跡、陣紋、晶簇、魂線，圖標由 src/heraldry.ts 自製，音效由 src/audio.ts 合成。技術庫提供製作方法，無第三方影片或 AI 輸出混入素材。
+
+## M03 · 2026-12-22
+
+- 重新核對 [KayKit 骷髏套件](https://kaylousberg.itch.io/kaykit-skeletons) 和已鎖定的 Adventurers、Skeletons 來源與授權，詳見上表 public/hero.txt、dead.txt。沿用本庫 Votary 動作和 Ash、Bastion、Choir、Fang 三層骨架模型，分別用於骸骨、巨像、法靈、獵犬。調整出場、比例、友軍地標、施法動作與擊中時間。這些召喚外型仍共享敵方母型。
+- src/world.ts 以 Babylon.js 的雙面帶狀網格、管線、錐面、軌跡、火焰序列 inferno.webp 及 mist.webp 合成。src/heraldry.ts 新增 24 枚原創刻印。src/audio.ts 重用並調整原創 Web Audio 音色與時長，無外部錄音。scripts/folio.mjs 自遊戲渲染擷取影像。
+- 另查 Kenney Particle Pack 與 Impact Sounds，未取得足以核對的頁面內容，未匯入。Notion 技術頁為流程參考，沒有匯入第三方影片、模型權重或範例遊戲資產。無新增付費來源。

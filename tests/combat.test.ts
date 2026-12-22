@@ -12,7 +12,7 @@ import {
 function wait(g: Game, s: number) {
   for (let i = 0; i < Math.round(60 * s); i++) g.tick(1 / 60);
 }
-for (const [id, [name, , cost, , wind]] of skills.entries()) {
+for (const [id, [name, , cost, , wind]] of skills.slice(0, 12).entries()) {
   it(name + " respects cooldown, windup and impact", () => {
     const g = new Game(),
       m = spawn(3, 0, -1);

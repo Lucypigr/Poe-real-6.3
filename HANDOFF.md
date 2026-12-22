@@ -60,3 +60,7 @@ iPhone WebGPU 中畫質固定 100 怪戰鬥，60.03 秒、121 次施放，平均
 src/main.ts 與 src/style.css 調整遊戲手勢與雙欄背包；scripts/inventory.mjs 驗證連點視窗、雙欄滑動、末件換裝及捲動位置。Vitest 49 項通過，Vite 建置成功。維持 v1 存檔。實機 Safari 雙點行為待確認。
 
 手機修正版 3a022bd 已上線，Actions 51035988298 成功，正式站檔案回測與 WebKit 模擬結果見 docs/DEVLOG.md。
+
+### 2026-12-22 台灣 · M03 候選
+
+前版保留在 restore-m02（20badaa）。0.3.0 由「符」選 36 技能、48 符文、十二流派，Lv.6 開第三槽，Lv.7 集齊。src/grimoire.ts、runes.ts、game.ts 維護 ID 與作用。沿用 rift-oath.m01 的 version 1，載入時補 24 列及三個配置記錄，勿重排技能與物品。遇格式錯誤保留原文。舊版無法直接讀取 36 列配置，回退程式前須另存新版資料。已核對 npm test -- --maxWorkers=1、npm run build 和 scripts/paths.mjs。詳見 docs/m03/QA.md。等待實機資料，未涉及下一里程碑。

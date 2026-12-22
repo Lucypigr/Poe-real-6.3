@@ -1034,3 +1034,22 @@ nav button:after {
     display: block;
   }
 }
+.codex .category {
+  display: block;
+  grid-column: 1/-1;
+  color: #efc685;
+  position: static;
+  font-size: 13px;
+  margin: 10px 4px 4px;
+}
+.codex .spells {
+  max-height: min(66dvh, 490px);
+  overflow-y: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+.codex .choices {
+  max-height: min(55dvh, 420px);
+  overflow-y: auto;
+  touch-action: pan-y;
+}

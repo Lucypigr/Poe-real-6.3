@@ -1,0 +1,15 @@
+BJS - [11:32:31]: Babylon.js v8.56.2 - WebGL2
+1 12/18/22/21 9 2 true
+2 17/19/30/23 12 4 true
+3 19/0/2/12 34 3 true
+4 21/3/24/6 14 2 true
+5 22/9/1/17 12 4 true
+6 23/8/7/4 24 2 true
+7 24/25/27/29 22 3 true
+8 25/43/10/44 12 4 true
+9 28/36/37/39 26 2 true
+10 29/38/41/40 11 3 true
+11 33/5/31/20 10 2 true
+12 34/32/47/44 10 3 true
+BJS - [11:35:23]: Babylon.js v8.56.2 - WebGL2
+PASS 12 paths, profile restore & reload

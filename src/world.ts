@@ -739,22 +739,47 @@ export async function world(
       }
     for (const s of g.spirits) {
       if (!friends.has(s)) {
-        const b = actor(8);
-        for (const part of b.ranks) part.material = spiritMat;
+        const b = actor(
+          ({ 28: 0, 29: 4, 30: 2, 31: 5 } as Record<number, number>)[
+            s.cast.id
+          ] ?? 8,
+        );
+        if (s.cast.id === 11 || s.cast.id === 30)
+          for (const part of b.ranks) part.material = spiritMat;
         b.ring.setEnabled(false);
-        b.edge.setEnabled(false);
-        b.root.scaling.scaleInPlace(0.82);
+        b.edge.material = jade;
+        b.edge.setEnabled(s.cast.id >= 28);
+        b.root.scaling.scaleInPlace(s.cast.id === 29 ? 1.43 : 0.82);
         friends.set(s, b);
       }
       const b = friends.get(s)!;
-      b.root.position = pos(s, 0.36 + Math.sin(time * 5) * 0.095);
+      b.root.position = pos(
+        s,
+        s.cast.id === 11 || s.cast.id === 30
+          ? 0.36 + Math.sin(time * 5) * 0.095
+          : 0,
+      );
       b.shadow.position = pos(s, 0.04);
+      b.edge.position = pos(s, 0.105);
+      b.edge.scaling.setAll(s.cast.id === 29 ? 1.05 : 0.51);
       b.root.rotationQuaternion = B.Quaternion.RotationYawPitchRoll(
         s.a + Math.PI,
         0,
         0,
       );
-      b.play(s.strike > 0 ? "Spellcast_Shoot" : "Idle", 2);
+      b.tier(dist(s, g.p));
+      b.play(
+        s.strike > 0
+          ? s.cast.id === 29
+            ? "1H_Melee_Attack_Chop"
+            : [28, 31].includes(s.cast.id)
+              ? "1H_Melee_Attack_Slice_Horizontal"
+              : "Spellcast_Shoot"
+          : s.moving
+            ? "Running_A"
+            : "Idle",
+        2,
+      );
     }
     const active = [...g.fields, ...g.hazards];
     for (const [key, b] of seals)
@@ -767,7 +792,16 @@ export async function world(
       if (!seals.has(f)) {
         const root = new B.TransformNode("法陣", scene);
         root.position = pos(f, 0.085);
-        const ink = k === 9 ? glow : k === 10 ? ice : k === 8 ? volt : warnEdge;
+        const ink =
+          k === 9 || k === 23
+            ? glow
+            : k === 10 || k === 22
+              ? ice
+              : k === 27
+                ? jade
+                : k < 0
+                  ? warnEdge
+                  : volt;
         const rim = tube(circle(f.radius, 0), 0.023, ink);
         rim.parent = root;
         if (k < 0) disc(f.radius, hazardMat).parent = root;
@@ -785,7 +819,12 @@ export async function world(
         }
         seals.set(f, root);
       }
-      seals.get(f)!.rotation.y = time * 0.37;
+      const glyph = seals.get(f)!;
+      glyph.rotation.y = time * 0.37;
+      if (k === 23) {
+        glyph.metadata ??= f.radius;
+        glyph.scaling.setAll(f.radius / glyph.metadata);
+      }
     }
   }
   function resonance(id: number, p: P, to: P, a: number) {
@@ -871,7 +910,247 @@ export async function world(
       );
     }
   }
+  // World-space geometry for moving and planted seals, shared between both backends.
+  function etch(p: P, r: number, ink: B.Material, points: number) {
+    const root = new B.TransformNode("covenant", scene);
+    root.position = pos(p, 0.11);
+    for (let i = 0; i < points; i++) {
+      const v = (j: number, d: number) =>
+        new V(
+          Math.sin(((i + j) * tau) / points) * r * d,
+          0.03,
+          Math.cos(((i + j) * tau) / points) * r * d,
+        );
+      tube(
+        [v(-0.5, 0.54), v(0, 1), v(0.5, 0.54), v(0, 0.32), v(-0.5, 0.54)],
+        0.022,
+        ink,
+      ).parent = root;
+      tube([v(-0.28, 0.87), v(0, 0.69), v(0.28, 0.87)], 0.014, blade).parent =
+        root;
+    }
+    return root;
+  }
+  let plantedMine: Game["mine"], mineNode: B.TransformNode | undefined;
+  const blood = mat("garnet", "#ce254c", 1.7);
+  // Two tapered rails form a swept blade, oriented in the attack plane.
+  function sweep(
+    p: P,
+    a: number,
+    r: number,
+    tilt: number,
+    ink: B.Material,
+    span: number,
+  ) {
+    const rails = [0, 1, 2].map((side) =>
+      Array.from({ length: 27 }, (_, i) => {
+        const t = i / 26,
+          theta = 2.9 * t - 1.45,
+          d = r * (1 - 0.085 * side * Math.sin(t * Math.PI));
+        return new V(
+          d * Math.sin(theta),
+          Math.sin(theta) * tilt,
+          d * Math.cos(theta),
+        );
+      }),
+    );
+    const root = new B.TransformNode("sickle", scene);
+    root.position = pos(p, 1);
+    for (let i = 0; i < 2; i++) {
+      const ribbon = B.MeshBuilder.CreateRibbon(
+        "edge",
+        {
+          pathArray: rails.slice(i, i + 2),
+          sideOrientation: B.Mesh.DOUBLESIDE,
+        },
+        scene,
+      );
+      ribbon.material = i ? ink : blade;
+      ribbon.parent = root;
+    }
+    life(
+      span,
+      (t) => {
+        root.rotation.y = a + (t - 0.5) * (tilt < 0 ? -2 : 2);
+        root.scaling.setAll(0.65 + 0.4 * Math.sin(t * Math.PI));
+        root.position.y = map.height(p.z) + 1 - 0.87 * t * t;
+      },
+      () => root.dispose(),
+    );
+  }
+  function flourish(k: number, p: P, to: P, a: number) {
+    if (k === 12) {
+      sweep(p, a, 2.6, 1.25, gold, 0.31);
+      effect({ id: 0, p, to, a });
+      needles(p, gold, 11, 0.4, 0.52);
+      return;
+    }
+    if (k === 16) {
+      vapor(p, "#7e66ac", 2, 0.95, 0.4);
+      return;
+    }
+    if (k === 20) {
+      const seal = etch(to, 2.9, glow, 5);
+      const root = new B.TransformNode("meteor", scene);
+      for (let i = 0; i < 11; i++) {
+        const rock = B.MeshBuilder.CreatePolyhedron(
+          "scoria",
+          { type: 2, size: i ? 0.27 : 0.69 },
+          scene,
+        );
+        rock.parent = root;
+        rock.material = i % 3 === 0 ? glow : gold;
+        rock.position.set(
+          Math.sin(i * 2.4) * 0.56,
+          i * 0.145,
+          Math.cos(i * 2.4) * 0.5,
+        );
+        rock.scaling.y = i ? 2.15 : 1;
+      }
+      const fire = new B.Sprite("plume", flames);
+      fire.size = 3;
+      fire.playAnimation(0, 15, true, 39);
+      life(
+        0.8,
+        (t) => {
+          const y = 7 * (1 - t * t);
+          root.position = pos(to, y + 0.2);
+          root.position.x -= y * 0.42;
+          root.rotation.set(0, t * 7, 0.4);
+          fire.position = root.position.add(new V(0, 0.6, 0));
+          seal.rotation.y = t * 2;
+        },
+        () => {
+          root.dispose();
+          seal.dispose();
+          fire.dispose();
+        },
+      );
+      return;
+    }
+    if (k === 24 || k === 36) {
+      for (let i = 0; i < 3; i++) {
+        const b = tube(
+          Array.from({ length: 22 }, (_, j) => {
+            const t = j / 21,
+              u = (i * tau) / 3 + t * 9,
+              h = Math.sin(Math.PI * t);
+            return V.Lerp(pos(p, 1), pos(to, 0.85), t).add(
+              new V(Math.sin(u) * h * 0.48, h * (Math.cos(u) + 1) * 0.55, 0),
+            );
+          }),
+          i ? 0.025 : 0.05,
+          i ? jade : gold,
+        );
+        life(
+          0.46,
+          (t) => {
+            b.position.y = 0.29 * Math.sin(t * 3);
+            b.scaling.y = 1 - 0.65 * t * t;
+          },
+          () => b.dispose(),
+        );
+      }
+      vapor(to, "#428753", 2.8, 0.7, 0.73);
+      needles(to, jade, 7, 1, 0.4);
+      return;
+    }
+    if (k === 29 || k === 37) {
+      const seal = etch(p, k === 29 ? 2.3 : a, k === 29 ? jade : volt, 6);
+      life(
+        0.64,
+        (t) => {
+          seal.rotation.y = t;
+          seal.scaling.setAll(0.4 + t);
+          seal.position.y += 0.027;
+        },
+        () => seal.dispose(),
+      );
+      resonance(17, p, to, k === 29 ? 2.2 : a);
+      return;
+    }
+    if (k === 13 || k === 15) {
+      sweep(p, a, 2.9, 0.5, blood, 0.28);
+      sweep(p, a + Math.PI, 2.45, -0.52, blood, 0.34);
+    }
+    if (k === 14 || k === 32) {
+      sweep(p, a, 1.5, -0.88, k === 14 ? gold : jade, 0.26);
+      needles(p, jade, 9, 0.55, 0.35);
+    }
+    if (k === 17 || k === 19) {
+      const n = k === 17 ? 1 : 5;
+      for (let j = 0; j < n; j++)
+        resonance(19, step(p, a + (j - 2) * 0.22, 1.1), p, 1);
+    }
+    if (k === 18 || k === 26) {
+      const mark = etch(
+        to,
+        k === 18 ? 0.72 : 1.15,
+        k === 18 ? gold : blood,
+        k === 18 ? 4 : 5,
+      );
+      life(
+        k === 18 ? 0.55 : 2,
+        (t) => {
+          mark.rotation.y = t * 4;
+          mark.position.y = map.height(to.z) + 0.12 + t * 0.77;
+          mark.scaling.setAll(1 - 0.42 * t);
+        },
+        () => mark.dispose(),
+      );
+    }
+    if (k === 21) {
+      needles(p, volt, 12, 1, 0.27);
+      vapor(p, "#8a70db", 1.7, 1.2, 0.25);
+    }
+    if (k === 22) resonance(22, p, to, 0.7);
+    if (k === 23) {
+      resonance(17, to, to, 2);
+      vapor(to, "#882716", 3, 0.24, 0.91);
+    }
+    if (k === 25) {
+      sweep(p, a, 0.96, 0.18, blood, 0.4);
+      vapor(p, "#aa0f46", 1.8, 1, 0.56);
+    }
+    if (k === 27) {
+      vapor(to, "#4a5132", 3.5, 0.43, 0.69);
+      needles(to, jade, 5, 0.34, 0.44);
+    }
+    if (k === 28 || k === 31) {
+      for (let i = 0; i < (k === 28 ? 3 : 1); i++) {
+        const q = step(p, a + i * 2.4 - 0.45, 0.85);
+        resonance(23, p, q, a);
+        vapor(q, "#6b8e94", 1.85, 0.7, 0.64);
+      }
+    }
+    if (k === 30) {
+      resonance(23, p, to, a);
+      resonance(24, to, to, 1);
+    }
+    if (k === 34 || k === 35) {
+      const crown = etch(
+        p,
+        k === 34 ? 1.45 : 1.05,
+        k === 34 ? gold : blood,
+        k === 34 ? 4 : 8,
+      );
+      life(
+        0.74,
+        (t) => {
+          crown.rotation.y = t * 2;
+          crown.position.y = map.height(p.z) + t * 1.83;
+          crown.scaling.setAll(1 - t * t);
+        },
+        () => crown.dispose(),
+      );
+      if (k === 34) sweep(p, a, 1.6, 0.13, gold, 0.48);
+      else vapor(p, "#b5232b", 2.7, 1, 0.76);
+    }
+    if (k === 33) needles(to, volt, 13, 0.1, 0.44);
+  }
+
   function effect({ id, p, a, to }: FX) {
+    if (id >= 30) return flourish(id - 18, p, to, a);
     if (id === 8) {
       needles(p, blade, 5, 0.82, 0.203);
       return;
@@ -1209,6 +1488,14 @@ export async function world(
     time = 0;
   function draw(g: Game, dt: number, move: number) {
     time += dt;
+    if (g.mine !== plantedMine) {
+      mineNode?.dispose();
+      plantedMine = g.mine;
+      mineNode = g.mine
+        ? etch(g.mine.at, 3 * g.mine.c.area, volt, 7)
+        : undefined;
+    }
+    if (mineNode) mineNode.rotation.y = time * 0.45;
     sigils(g);
     for (const f of timers) f(dt);
     const p = g.p;
@@ -1244,7 +1531,7 @@ export async function world(
       !g.hp
         ? "Death_A"
         : g.action >= 0
-          ? g.action >= 6
+          ? g.action >= 6 && g.action < 12
             ? "OathCast" + g.action
             : skills[g.action][1]
           : g.hit > 0
@@ -1258,9 +1545,11 @@ export async function world(
     );
     if (g.action >= 0 && g.hp) {
       const wind = g.current.wind,
-        peak = [
-          0.49, 0.6, 0.48, 0.71, 0.48, 0.21, 0.62, 0.55, 0.72, 0.56, 0.47, 0.8,
-        ][g.action];
+        peak =
+          [
+            0.49, 0.6, 0.48, 0.71, 0.48, 0.21, 0.62, 0.55, 0.72, 0.56, 0.47,
+            0.8,
+          ][g.action] ?? 0.55;
       hero.pose(
         g.elapsed < wind
           ? (peak * g.elapsed) / wind
@@ -1365,7 +1654,32 @@ export async function world(
           { height: 2, diameterTop: 0, diameterBottom: 0.45, tessellation: 5 },
           scene,
         );
-        b.material = kind === 7 ? volt : ice;
+        b.material =
+          kind === 7 || kind === 16 || kind === 19
+            ? volt
+            : kind === 17
+              ? gold
+              : kind === 18
+                ? jade
+                : ice;
+        if (kind === 16) {
+          for (const sign of [-1, 1]) {
+            const arc = tube(
+              Array.from(
+                { length: 21 },
+                (_, i) =>
+                  new V(
+                    sign * Math.sin(i * 0.13) * 1.05,
+                    sign * (Math.cos(i * 0.13) - 0.45),
+                    0,
+                  ),
+              ),
+              0.092,
+              blade,
+            );
+            arc.parent = b;
+          }
+        }
         if (kind === 7) b.scaling.set(0.52, 1.62, 0.52);
         b.position = pos(s, 1);
         b.rotation.set(Math.PI / 2, s.a, 0);
@@ -1396,7 +1710,9 @@ export async function world(
         b.metadata = { tail, kind };
         b.onDisposeObservable.addOnce(() => tail.dispose());
       }
-      shards.get(s)!.position = pos(s, 1);
+      const arrow = shards.get(s)!;
+      arrow.position = pos(s, 1);
+      arrow.rotation.y = s.cast?.id === 16 ? time * 15 : s.a;
     }
     for (const [s, b] of drops)
       if (!g.loot.includes(s as Game["loot"][number])) {

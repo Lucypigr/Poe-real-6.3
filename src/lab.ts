@@ -11,12 +11,12 @@ type Config = ReturnType<typeof config>;
 export function setup(c: Config) {
   document.body.classList.add("lab");
   get("loading").innerHTML =
-    `<form id="choose"><small>RIFT　/　M02</small><h1>效能試煉</h1>
+    `<form id="choose"><small>RIFT　/　M03</small><h1>效能試煉</h1>
  <input type="hidden" name="perf" value="run">
  <label>渲染後端<select name="api">${options(["自動", "WebGL 2", "WebGPU"], ["auto", "gl", "gpu"])}</select></label>
  <label>畫質<select name="q">${options(tiers, ["0", "1", "2", "3"])}</select></label>
  <label>怪物數<select name="stress">${options(["20", "50", "100"])}</select></label>
- <label>場景<select name="scene">${options(["定點待機", "自動戰鬥", "百怪 · 多重投射", "百怪 · 幽魂", "百怪 · 持續與連鎖", "百怪 · 150 掉落"], ["static", "battle", "barrage", "summon", "cascade", "treasure"])}</select></label>
+ <label>場景<select name="scene">${options(["定點待機", "自動戰鬥", "百怪 · 多重投射", "百怪 · 召喚軍團", "百怪 · 持續與連鎖", "百怪 · 150 掉落"], ["static", "battle", "barrage", "summon", "cascade", "treasure"])}</select></label>
  <label>測試時間<select name="seconds">${options(["60 秒", "10 分鐘"], ["60", "600"])}</select></label>
  <label>畫質調節<select name="scale">${options(["固定", "自適應"], ["fixed", "auto"])}</select></label>
  <footer><a href="./">返回遊戲</a><button>開始測試</button></footer>
@@ -204,6 +204,12 @@ export function lab(w: Awaited<ReturnType<typeof world>>, g: Game, c: Config) {
       active: scene.getActiveMeshes().length,
       tri: scene.getActiveIndices() / 3,
       bones: scene.getActiveBones(),
+      effects:
+        g.shots.length +
+        g.fields.length +
+        g.spirits.length +
+        g.hazards.length +
+        Number(!!g.mine),
       particlesN: scene.getActiveParticles(),
     });
     if (!meter.done && last >= 0 && meter.elapsed - last < 500) return;
@@ -218,7 +224,7 @@ export function lab(w: Awaited<ReturnType<typeof world>>, g: Game, c: Config) {
     out.textContent = `${api} · ${size} · ${progress}　${g.mobs.length} 隻\n即時 ${(1000 / dt).toFixed(1)}　平均 ${meter.fps.toFixed(1)} FPS　P95 ${percent} ms　DC ${calls}`;
     copy.removeAttribute("disabled");
     report = [
-      "裂界 M02 · " + new Date().toISOString(),
+      "裂界 M03 · " + new Date().toISOString(),
       navigator.userAgent,
       "Babylon 8.56.2 · " +
         (c.battle
@@ -276,7 +282,9 @@ export function lab(w: Awaited<ReturnType<typeof world>>, g: Game, c: Config) {
         " / 材質 " +
         scene.materials.length +
         " / 粒子 " +
-        mean("particlesN"),
+        mean("particlesN") +
+        " / 在場投射物、區域及召喚 " +
+        mean("effects"),
       "CPU ms 場景 " +
         mean("draw") +
         "（含動畫 " +

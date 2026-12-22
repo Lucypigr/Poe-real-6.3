@@ -61,25 +61,44 @@ export class Trial {
         (this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0) /
         4294967296;
     if (this.elapsed === 0 && this.mode) {
-      if (this.mode === "barrage") {
-        g.data.sockets[7] = [0, 2];
-        g.data.sockets[2] = [0, 1];
-      }
-      if (this.mode === "summon") g.data.sockets[11] = [11, 7];
-      if (this.mode === "cascade") {
-        g.data.sockets[9] = [8, 4];
-        g.data.sockets[3] = [3, 6];
+      g.data.level = 8;
+      const kit =
+        this.mode === "barrage"
+          ? [
+              [17, 0, 2, 12],
+              [19, 0, 1, 17],
+              [22, 0, 1, 2],
+            ]
+          : this.mode === "summon"
+            ? [
+                [28, 36, 37, 39],
+                [29, 38, 41, 40],
+                [30, 36, 37, 40],
+                [31, 36, 40, 7],
+              ]
+            : this.mode === "cascade"
+              ? [
+                  [23, 8, 4, 7],
+                  [21, 3, 24, 6],
+                  [24, 25, 27, 29],
+                  [27, 7, 4, 25],
+                  [3, 3, 6, 24],
+                ]
+              : [];
+      for (const [i, ...rs] of kit) {
+        if (!g.bind(i, rs)) throw Error("invalid trial setup");
+        g.slot(kit.findIndex((k) => k[0] === i) + 1, i);
       }
     }
     this.elapsed += dt;
     if (g.action < 0) {
       const ids =
         this.mode === "barrage"
-          ? [7, 2, 8]
+          ? [17, 19, 22]
           : this.mode === "summon"
-            ? [11, 0, 3]
+            ? [28, 29, 30, 31]
             : this.mode === "cascade"
-              ? [9, 3, 10, 1]
+              ? [23, 21, 24, 27, 3]
               : null;
       const next = ids?.find((i) => !g.cd[i]) ?? (ids ? 0 : this.skill % 6);
       if (!g.cd[next]) {
@@ -106,7 +125,7 @@ export class Trial {
     }
     if (g.mobs.length < this.count) {
       if (this.mode !== "treasure") g.loot.length = 0;
-      g.data.level = 1;
+      g.data.level = this.mode ? 8 : 1;
       g.data.xp = 0;
       while (g.mobs.length < this.count) {
         const i = this.sequence++,

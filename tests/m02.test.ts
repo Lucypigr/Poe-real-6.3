@@ -46,7 +46,7 @@ it("covers every rune with compatible and incompatible bindings and preserves ca
     types.length,
     elites.length,
     builds.length,
-  ]).toEqual([12, 12, 10, 6, 6]);
+  ]).toEqual([36, 48, 10, 6, 6]);
   const { g } = arena();
   runes.forEach((_, i) => expect(skills.some((_, k) => fits(k, i))).toBe(true));
   expect(g.bind(11, [1])).toBe(false);
